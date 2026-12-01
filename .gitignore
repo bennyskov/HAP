@@ -270,3 +270,5 @@ config/KEYS.md
 # Keep web content visible to Git; review it before committing.
 !/www/
 !/www/**
+git/bitwarden-bitmerger
+git/bitwarden-tools-Hannoma
