@@ -8,17 +8,17 @@ This document tracks the current state of the `BASE`-level Hermes runtime (macOS
 
 Updated by the `hap-maintenance` skill's "Documentation and Cleanup" step. Reflects the most recent maintenance pass.
 
-- Last updated: 2026-11-25
-- Hermes Agent version: v0.23.4 (2026.9.24) (local `8fc037444731`, stable update channel; no newer stable update available)
+- Last updated: 2026-11-28
+- Hermes Agent version: v0.23.5 (2026.9.24) (local `a428f5344f77`, stable update channel; up to date)
 - Install method: git, at `~/.hermes/hermes-agent`
 - Python: 3.14.9
 - Config version: v50 (migrated during the 2026-10-10 update; not re-reported by `hermes status` since)
 - Active local model: `qwen2.5-coder:7b` (Ollama)
 - Gateway manager: `launchd`
 - Provider connectivity: Ollama `/api/tags` reachable at `http://localhost:11434`; external provider APIs were not tested.
-- Ollama: 0.40.18 (Homebrew service started after it was found stopped)
+- Ollama: client 0.40.19; running server 0.40.18 (restart pending).
 - Docker Desktop: 4.99.0,245822; no cask update pending.
-- Latest maintenance: Homebrew upgraded `ffmpeg`, `simdutf`, `merve`, `simdjson`, `ada-url`, `node`, `ollama`, `virtualenv`, and `ripgrep`; its outdated check found no pending packages among trusted taps. Homebrew warned that the untrusted `steipete/tap` is excluded from that check. Hermes upgraded from v0.23.3 to v0.23.4; its updater reported two old, unrestored update autostashes and a pending `homeassistant` plugin update. Cache cleanup removed bytecode, but two empty-directory removals raced with newly created files. The gateway is running, and the active model pull succeeded.
+- Latest maintenance: A repeat pass on 2026-11-28 found Homebrew and Hermes up to date, refreshed the active model, cleared caches in permitted directories, and restarted the gateway successfully. Earlier that day, Homebrew upgraded `libffi`, `himalaya`, `zstd`, `pipenv`, `gh`, `pipx`, `libyaml`, `gemini-cli`, and `ollama`, and Hermes upgraded from v0.23.4 to v0.23.5. Homebrew's outdated check excludes the untrusted `steipete/tap`, and `gemini-cli` is deprecated and scheduled for disablement on 2026-12-18. Hermes still reports two old, unrestored update autostashes and a pending `homeassistant` plugin update. The Ollama server was not restarted to avoid interrupting other users.
 - Shell activation: the zsh hook activates the HAP venv on `cd`; no `python`/`python3` aliases override it.
 
 ## **1.3 Key Commands**
