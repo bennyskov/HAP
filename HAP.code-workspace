@@ -18,6 +18,7 @@
 				"matchCommandLine": true
 			},
 			"brew": true
-		}
+		},
+		"git.ignoreLimitWarning": true
 	}
 }
