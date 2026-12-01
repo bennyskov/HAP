@@ -1,6 +1,8 @@
 /Users/bennyskov/Projects/hermes-agent-git-clone/**
 ./.hermes
 ./hermes-agent-git-clone
+./bitwarden*
+git/*
 # hermes precautions so we do not accidentally commit credentials, local state, or other sensitive information. For more information, see https://docs.hermes.com/security/best-practices#gitignore-recommendations
 
 # ── hermes credentials & secrets ───────────────────────────────────────────
