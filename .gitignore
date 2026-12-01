@@ -1,7 +1,4 @@
-/Users/bennyskov/Projects/hermes-agent-git-clone/**
-.hermes/**
-./hermes-agent**
-git/**
+
 
 # hermes precautions so we do not accidentally commit credentials, local state, or other sensitive information. For more information, see https://docs.hermes.com/security/best-practices#gitignore-recommendations
 
@@ -270,5 +267,11 @@ config/KEYS.md
 # Keep web content visible to Git; review it before committing.
 !/www/
 !/www/**
-git/bitwarden-bitmerger
-git/bitwarden-tools-Hannoma
+git/bitwarden-bitmerger/
+git/bitwarden-tools-Hannoma/
+git/bitwarden-bitmerger/*
+git/bitwarden-tools-Hannoma/*
+/Users/bennyskov/Projects/hermes-agent-git-clone/**
+.hermes/**
+./hermes-agent**
+git/**
