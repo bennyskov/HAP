@@ -64,6 +64,40 @@ class StatusReportPathsTest(unittest.TestCase):
             self.assertEqual(result, 0)
             self.assertIn("HAP Workspace Status", output.read_text(encoding="utf-8"))
 
+    def test_should_not_count_its_own_output_as_an_uncommitted_change(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory) / "HAP"
+            output = repo / "www" / "custom-report.html"
+            source = repo / "notes.txt"
+            output.parent.mkdir(parents=True)
+            repo.mkdir(exist_ok=True)
+            source.write_text("before\n", encoding="utf-8")
+            output.write_text("before\n", encoding="utf-8")
+            subprocess.run(["git", "init", "-q", "-b", "main", str(repo)], check=True)
+            subprocess.run(
+                ["git", "-C", str(repo), "add", "."],
+                check=True,
+            )
+            subprocess.run(
+                [
+                    "git", "-C", str(repo), "-c", "user.name=Test",
+                    "-c", "user.email=test@example.com", "commit", "-qm", "initial",
+                ],
+                check=True,
+            )
+            source.write_text("changed\n", encoding="utf-8")
+            output.write_text("generated again\n", encoding="utf-8")
+
+            with (
+                patch.object(status_report, "PROJECTS_DIR", Path(directory)),
+                patch.object(status_report, "TRACKED_REPOS", ["HAP"]),
+            ):
+                section = status_report.get_git_section(output)
+
+        self.assertEqual(section.status, status_report.STATUS_WARN)
+        self.assertEqual(section.rows[0].value, "main — 1 changed file(s) (no remote tracking)")
+        self.assertEqual(section.rows[0].reason, "uncommitted changes")
+
     def test_should_link_home_and_architecture_to_their_new_locations(self) -> None:
         home_links = links_in(ROOT / "www" / "index.html")
         architecture_links = links_in(ROOT / "www" / "architecture.html")

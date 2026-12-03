@@ -276,14 +276,21 @@ def get_hermes_section() -> Section:
 # ----------------------------------------------------------------------------
 # Git repo status (HAP / BUD / STRM)
 # ----------------------------------------------------------------------------
-def get_git_section() -> Section:
+def get_git_section(output_path: Path = DEFAULT_OUTPUT) -> Section:
     section = Section("Git Repos", STATUS_OK)
     for repo in TRACKED_REPOS:
         repo_path = PROJECTS_DIR / repo
         if not repo_path.is_dir():
             section.add(repo, "directory not found", STATUS_WARN, "repo folder missing")
             continue
-        result = run(["git", "-C", str(repo_path), "status", "--short", "--branch"])
+        command = ["git", "-C", str(repo_path), "status", "--short", "--branch"]
+        try:
+            relative_output = output_path.resolve().relative_to(repo_path.resolve())
+        except ValueError:
+            pass
+        else:
+            command.extend(["--", ".", f":(exclude,literal){relative_output.as_posix()}"])
+        result = run(command)
         if not result or result.returncode != 0:
             section.add(repo, "not a git repo / status failed", STATUS_WARN, "git status failed")
             continue
@@ -416,14 +423,14 @@ def render_html(
 </html>"""
 
 
-def build_sections() -> list[Section]:
+def build_sections(output_path: Path = DEFAULT_OUTPUT) -> list[Section]:
     return [
         get_os_section(),
         get_disk_section(),
         get_brew_section(),
         get_python_section(),
         get_hermes_section(),
-        get_git_section(),
+        get_git_section(output_path),
     ]
 
 
@@ -432,7 +439,7 @@ def main() -> int:
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT, help="HTML output path")
     args = parser.parse_args()
 
-    sections = build_sections()
+    sections = build_sections(args.output)
     output_html = render_html(sections)
 
     args.output.parent.mkdir(parents=True, exist_ok=True)

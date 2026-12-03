@@ -86,3 +86,5 @@ default and explicit output paths, the home and architecture page links, and
 Git ignore behavior for web content and other paths. System status collection
 is mocked; explicit-output testing uses a temporary directory, and the Git
 ignore test uses hypothetical paths without modifying the real reports.
+An isolated temporary Git repository verifies the generated report does not
+count its own output as a change while unrelated edits remain visible.
