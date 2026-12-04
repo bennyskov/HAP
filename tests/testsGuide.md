@@ -68,7 +68,7 @@ and temporary skill and page fixtures covering matching references, renamed
 steps, steps missing from the page, unknown steps/sections/skills,
 section-title mismatches, and ignoring numbered lines inside code fences.
 
-# **4. Status Report Path Tests**
+# **4. Status Report Tests**
 
 ## **4.1 Running**
 
@@ -88,3 +88,7 @@ is mocked; explicit-output testing uses a temporary directory, and the Git
 ignore test uses hypothetical paths without modifying the real reports.
 An isolated temporary Git repository verifies the generated report does not
 count its own output as a change while unrelated edits remain visible.
+Application audit tests use temporary app bundles and mocked Homebrew and
+catalog responses. They cover registration/version discrepancies, missing
+targets, App Store editions, vendor installers, nested bundle exclusion, and
+an unavailable catalog.

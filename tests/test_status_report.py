@@ -1,5 +1,7 @@
 import contextlib
 import io
+import json
+import plistlib
 import subprocess
 import sys
 import tempfile
@@ -113,6 +115,87 @@ class StatusReportPathsTest(unittest.TestCase):
             "status-report.html",
             "status_report_backup.html",
         }.issubset(architecture_links))
+
+
+class ApplicationsAuditTest(unittest.TestCase):
+    def setUp(self) -> None:
+        directory = self.enterContext(tempfile.TemporaryDirectory())
+        self.root = Path(directory) / "Applications"
+        self.root.mkdir()
+        self.enterContext(patch.object(status_report, "APPLICATIONS_DIR", self.root))
+        self.enterContext(patch.object(status_report.platform, "system", return_value="Darwin"))
+
+    def app(self, name: str, version: str = "1.0", *, app_store: bool = False) -> Path:
+        path = self.root / name
+        contents = path / "Contents"
+        contents.mkdir(parents=True)
+        (contents / "Info.plist").write_bytes(plistlib.dumps({"CFBundleShortVersionString": version}))
+        if app_store:
+            receipt = contents / "_MASReceipt" / "receipt"
+            receipt.parent.mkdir()
+            receipt.touch()
+        return path
+
+    def audit(self, installed: list[dict], catalog: list[dict] | None) -> status_report.Section:
+        brew = subprocess.CompletedProcess(["brew"], 0, json.dumps({"casks": installed}))
+        curl = subprocess.CompletedProcess(["curl"], 0, json.dumps(catalog)) if catalog is not None else None
+        with patch.object(status_report, "run", side_effect=[brew, curl]):
+            return status_report.get_applications_section()
+
+    def test_should_flag_registered_apps_that_are_missing_or_do_not_match(self) -> None:
+        paths = {
+            "appcleaner": self.app("AppCleaner.app", "3.7.0"),
+            "bitwarden": self.app("Bitwarden.app", "2026.10.4", app_store=True),
+            "different": self.app("Different.app", "1.2"),
+            "missing": self.root / "Missing.app",
+        }
+        versions = {"appcleaner": "3.7", "bitwarden": "2026.11.0", "different": "1.0", "missing": "1.0"}
+        installed = [{
+            "token": token,
+            "installed": versions[token],
+            "artifacts": [{"app": [path.name], "target": str(path)}],
+        } for token, path in paths.items()]
+
+        section = self.audit(installed, installed)
+        rows = {row.label: row for row in section.rows}
+        self.assertEqual(rows["AppCleaner.app"].status, status_report.STATUS_OK)
+        self.assertIn("App Store edition", rows["Bitwarden.app"].reason)
+        self.assertIn("cask 2026.11.0, app 2026.10.4", rows["Bitwarden.app"].value)
+        self.assertEqual(rows["Different.app"].status, status_report.STATUS_WARN)
+        self.assertEqual(rows["Missing.app"].status, status_report.STATUS_ERROR)
+
+    def test_should_distinguish_candidates_store_editions_and_vendor_installers(self) -> None:
+        self.app("Gemini.app")
+        self.app("Gemini.app/Contents/Nested Helper.app")
+        self.app("CapCut.app", app_store=True)
+        self.app("RealVNC/RealVNC Server.app")
+        self.app("Other.app")
+        vendor = {"token": "realvnc-connect", "name": ["RealVNC Connect"], "artifacts": [{"pkg": ["RealVNC.pkg"]}]}
+        catalog = [
+            {"token": "gemini", "artifacts": [{"app": ["Gemini 2.app"]}]},
+            {"token": "google-gemini", "artifacts": [{"app": ["Gemini.app"]}]},
+            {"token": "capcut", "artifacts": [{"app": ["CapCut.app"]}]},
+            vendor,
+        ]
+
+        section = self.audit([vendor], catalog)
+        rows = {row.label: row for row in section.rows}
+        self.assertEqual(rows["Gemini.app"].value, "Cask available: google-gemini")
+        self.assertEqual(rows["CapCut.app"].value, "App Store; cask alternative: capcut")
+        self.assertIn("Vendor installer cask registered: realvnc-connect", rows["RealVNC/RealVNC Server.app"].value)
+        self.assertEqual(rows["Other.app"].value, "No public cask match")
+        self.assertFalse(any("Nested Helper" in label for label in rows))
+        self.assertIn("1 app bundle(s)", rows["Cask coverage"].value)
+        self.assertIn("Cask available: google-gemini", status_report.render_html([section]))
+
+    def test_should_show_an_unavailable_or_invalid_catalog_without_claiming_no_matches(self) -> None:
+        self.app("Unknown.app")
+        for catalog in (None, [{"token": "invalid", "artifacts": [{"app": []}]}]):
+            with self.subTest(catalog=catalog):
+                section = self.audit([], catalog)
+                rows = {row.label: row for row in section.rows}
+                self.assertEqual(rows["Public cask catalog"].status, status_report.STATUS_WARN)
+                self.assertEqual(rows["Unknown.app"].value, "Cask availability unknown")
 
 
 class WebGitIgnoreTest(unittest.TestCase):

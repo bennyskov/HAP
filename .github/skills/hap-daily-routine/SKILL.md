@@ -84,6 +84,9 @@ None of them, individually or combined, cover "is there uncommitted or unpushed 
    python3 /Users/bennyskov/Projects/HAP/src/status_report.py
    ```
 
+   Include the read-only macOS application cask audit in
+   [hap-default-apps](../hap-default-apps/SKILL.md) 1.3 step 7. Report cask
+   candidates and registration mismatches without installing or repairing apps.
    This writes `www/status-report.html` (generated; never commit it; see
    `hap-maintenance` section 1.6.4). Do not skip this step, even when the other
    checks find nothing. If the script fails, report the failure as a finding.

@@ -275,6 +275,10 @@
         <span class="ref">1.3.1 step 7 · Workspace status dashboard</span><span class="skill">hap-daily-routine</span>
         <span class="desc"><code>www/status-report.html</code></span>
       </a>
+      <a class="node" href="../.github/skills/hap-default-apps/SKILL.md" data-skill="hap-default-apps" data-section="1.3" data-step="7" data-name="Audit application cask coverage">
+        <span class="ref">1.3 step 7 · Audit application cask coverage</span><span class="skill">hap-default-apps</span>
+        <span class="desc">Read-only dashboard comparison of <code>/Applications</code> with Homebrew cask registrations and the public catalog.</span>
+      </a>
       <div class="arrow"></div>
       <a class="node" href="../.github/skills/hap-daily-routine/SKILL.md" data-skill="hap-daily-routine" data-section="1.3.1" data-step="8" data-name="Report">
         <span class="ref">1.3.1 step 8 · Report</span><span class="skill">hap-daily-routine</span>
@@ -315,6 +319,39 @@
           </div>
         </div>
       </div>
+    </div>
+
+    <h2>Default macOS application setup</h2>
+    <p class="lead">On demand: <code>hap-default-apps</code> uses the editable
+      <a href="../config/Brewfile">config/Brewfile</a>. Check application bundles, including manual installs, and install only missing apps.</p>
+    <div class="flow">
+      <a class="node" href="../.github/skills/hap-default-apps/SKILL.md" data-skill="hap-default-apps" data-section="1.3" data-step="1" data-name="Ensure Homebrew is installed">
+        <span class="ref">1.3 step 1 · Ensure Homebrew is installed</span><span class="skill">hap-default-apps</span>
+        <span class="desc">Install Homebrew with the official installer first when <code>brew</code> is missing.</span>
+      </a>
+      <div class="arrow"></div>
+      <a class="node" href="../.github/skills/hap-default-apps/SKILL.md" data-skill="hap-default-apps" data-section="1.3" data-step="2" data-name="Maintain the application list">
+        <span class="ref">1.3 step 2 · Maintain the application list</span><span class="skill">hap-default-apps</span>
+        <span class="desc">Eight unique casks; force is configured only for Bitwarden.</span>
+      </a>
+      <div class="arrow"></div>
+      <a class="node" href="../.github/skills/hap-default-apps/SKILL.md" data-skill="hap-default-apps" data-section="1.3" data-step="3" data-name="Check installed applications">
+        <span class="ref">1.3 step 3 · Check installed applications</span><span class="skill">hap-default-apps</span>
+      </a>
+      <div class="arrow"></div>
+      <a class="node" href="../.github/skills/hap-default-apps/SKILL.md" data-skill="hap-default-apps" data-section="1.3" data-step="4" data-name="Install missing applications">
+        <span class="ref">1.3 step 4 · Install missing applications</span><span class="skill">hap-default-apps</span>
+        <span class="desc">Install mode only; check mode stops before this step.</span>
+      </a>
+      <div class="arrow"></div>
+      <a class="node" href="../.github/skills/hap-default-apps/SKILL.md" data-skill="hap-default-apps" data-section="1.3" data-step="5" data-name="Verify and report">
+        <span class="ref">1.3 step 5 · Verify and report</span><span class="skill">hap-default-apps</span>
+      </a>
+      <div class="arrow"></div>
+      <a class="node" href="../.github/skills/hap-default-apps/SKILL.md" data-skill="hap-default-apps" data-section="1.3" data-step="6" data-name="Convert unmanaged applications">
+        <span class="ref">1.3 step 6 · Convert unmanaged applications</span><span class="skill">hap-default-apps</span>
+        <span class="desc">On request: uninstall and reinstall as a cask, one app at a time.</span>
+      </a>
     </div>
 
     <h2>When you give a new instruction</h2>
@@ -398,6 +435,10 @@
       <a class="node" href="../.github/skills/hap-maintenance/SKILL.md" data-skill="hap-maintenance" data-section="1.1" data-name="Purpose">
         <span class="ref">1.1 · Purpose</span><span class="skill">hap-maintenance</span>
         <span class="desc">Homebrew, Hermes, Ollama updates and runtime checks.</span>
+      </a>
+      <a class="node" href="../.github/skills/hap-default-apps/SKILL.md" data-skill="hap-default-apps" data-section="1.1" data-name="Purpose">
+        <span class="ref">1.1 · Purpose</span><span class="skill">hap-default-apps</span>
+        <span class="desc">Check the editable default application list and install missing Homebrew casks.</span>
       </a>
       <a class="node" href="../.github/skills/hap-copilot-standard-check/SKILL.md" data-skill="hap-copilot-standard-check" data-section="1.1" data-name="Purpose">
         <span class="ref">1.1 · Purpose</span><span class="skill">hap-copilot-standard-check</span>
@@ -523,6 +564,26 @@
       <a class="node" href="../.github/skills/hap-architecture/SKILL.md" data-skill="hap-architecture" data-section="1.5" data-step="18" data-name="Document Windows SFTP transfers">
         <span class="ref">1.5 step 18 · Document Windows SFTP transfers</span>
         <span class="desc">&rarr; hap-openssh-sftp-server 1.3 steps 4–5, 1.4 step 1, 1.5 steps 1–2</span>
+      </a>
+      <a class="node" href="../.github/skills/hap-architecture/SKILL.md" data-skill="hap-architecture" data-section="1.5" data-step="19" data-name="Default macOS applications">
+        <span class="ref">1.5 step 19 · Default macOS applications</span>
+        <span class="desc">&rarr; hap-default-apps 1.3 steps 1–5, config/Brewfile</span>
+      </a>
+      <a class="node" href="../.github/skills/hap-architecture/SKILL.md" data-skill="hap-architecture" data-section="1.5" data-step="20" data-name="Install Homebrew first">
+        <span class="ref">1.5 step 20 · Install Homebrew first</span>
+        <span class="desc">&rarr; hap-default-apps 1.3 step 1</span>
+      </a>
+      <a class="node" href="../.github/skills/hap-architecture/SKILL.md" data-skill="hap-architecture" data-section="1.5" data-step="21" data-name="Record installed Homebrew packages">
+        <span class="ref">1.5 step 21 · Record installed Homebrew packages</span>
+        <span class="desc">&rarr; hap-default-apps 1.2, 1.3 steps 2–5, config/Brewfile</span>
+      </a>
+      <a class="node" href="../.github/skills/hap-architecture/SKILL.md" data-skill="hap-architecture" data-section="1.5" data-step="22" data-name="Convert unmanaged apps one by one">
+        <span class="ref">1.5 step 22 · Convert unmanaged apps one by one</span>
+        <span class="desc">&rarr; hap-default-apps 1.3 step 6</span>
+      </a>
+      <a class="node" href="../.github/skills/hap-architecture/SKILL.md" data-skill="hap-architecture" data-section="1.5" data-step="23" data-name="Daily application cask audit">
+        <span class="ref">1.5 step 23 · Daily application cask audit</span>
+        <span class="desc">&rarr; hap-default-apps 1.3 step 7, hap-daily-routine 1.3.1 step 7</span>
       </a>
     </div>
   </main>

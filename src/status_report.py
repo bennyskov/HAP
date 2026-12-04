@@ -1,9 +1,10 @@
 """Generate a self-contained HTML status dashboard for the HAP workspace.
 
 Collects read-only, non-destructive status for the local OS, disk usage,
-Homebrew, Python/venv, Hermes, and the HAP/BUD/STRM git repos, then renders
-everything into a single HTML file (no external assets, no network calls
-beyond the local commands already used by hap-maintenance).
+Homebrew, macOS applications, Python/venv, Hermes, and the HAP/BUD/STRM git
+repos, then renders everything into a single HTML file with no external assets.
+The application audit downloads the public Homebrew catalog without sending
+the local app inventory.
 
 Usage:
     python3 src/status_report.py [--output PATH]
@@ -15,15 +16,20 @@ from __future__ import annotations
 
 import argparse
 import html
+import json
 import os
 import platform
+import plistlib
+import re
 import shutil
 import socket
 import subprocess
 import sys
+from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path
+from xml.parsers.expat import ExpatError
 
 import psutil
 
@@ -33,6 +39,8 @@ TRACKED_REPOS = ["HAP", "BUD", "STRM"]
 DEFAULT_OUTPUT = REPO_ROOT / "www" / "status-report.html"
 DISK_WARN_PCT = 90
 DISK_ERROR_PCT = 95
+APPLICATIONS_DIR = Path("/Applications")
+CASK_CATALOG_URL = "https://formulae.brew.sh/api/cask.json"
 
 STATUS_OK = "ok"
 STATUS_WARN = "warn"
@@ -216,6 +224,180 @@ def get_brew_section() -> Section:
             section.add("Outdated packages", "0 — up to date")
     else:
         section.add("Outdated packages", "check failed", STATUS_WARN, "brew outdated failed")
+    return section
+
+
+# ----------------------------------------------------------------------------
+# Applications and Homebrew cask coverage
+# ----------------------------------------------------------------------------
+def _valid_cask_metadata(cask: object) -> bool:
+    if not isinstance(cask, dict) or not isinstance(cask.get("token"), str):
+        return False
+    names = cask.get("name", [])
+    artifacts = cask.get("artifacts")
+    if not isinstance(names, list) or not all(isinstance(name, str) for name in names):
+        return False
+    if not isinstance(artifacts, list):
+        return False
+    for artifact in artifacts:
+        if not isinstance(artifact, dict):
+            return False
+        if "app" in artifact:
+            app = artifact["app"]
+            if not isinstance(app, list) or not app or not isinstance(app[0], str):
+                return False
+            if "target" in artifact and not isinstance(artifact["target"], str):
+                return False
+    return True
+
+
+def _read_casks(section: Section, cmd: list[str], label: str, *, installed: bool = False) -> list[dict] | None:
+    status = STATUS_ERROR if installed else STATUS_WARN
+    result = run(cmd, timeout=30, env=brew_env())
+    if result is None or result.returncode != 0:
+        reason = "command unavailable or timed out" if result is None else f"exit status {result.returncode}"
+        section.add(label, "Unavailable", status, reason)
+        return None
+
+    try:
+        data = json.loads(result.stdout)
+    except json.JSONDecodeError:
+        data = None
+    if installed:
+        data = data.get("casks") if isinstance(data, dict) else None
+    if not isinstance(data, list) or not all(map(_valid_cask_metadata, data)) or (not installed and not data):
+        section.add(label, "Unavailable", status, "unexpected Homebrew metadata")
+        return None
+    return data
+
+
+def _catalog_matches(casks: list[dict]) -> dict[str, set[tuple[str, bool]]]:
+    matches: dict[str, set[tuple[str, bool]]] = defaultdict(set)
+    # These vendor installers do not declare their installed bundle names.
+    vendor_targets = {
+        "logi-options+": "logioptionsplus",
+        "logitech-g-hub": "lghub",
+        "realvnc-connect": "realvnc server",
+    }
+    for cask in casks:
+        if cask.get("disabled"):
+            continue
+        token = cask["token"]
+        for artifact in cask["artifacts"]:
+            if artifact.get("app"):
+                name = artifact.get("target") or artifact["app"][0]
+                matches[Path(name).stem.casefold()].add((token, False))
+            elif "pkg" in artifact or "installer" in artifact:
+                for name in [*cask.get("name", []), vendor_targets.get(token, token)]:
+                    matches[name.casefold()].add((token, True))
+    return matches
+
+
+def _app_paths(root: Path, section: Section) -> list[Path]:
+    def report_error(error: OSError) -> None:
+        section.add("Application inventory", "Scan incomplete", STATUS_ERROR, str(error))
+
+    apps = []
+    for directory, folders, files in os.walk(root, onerror=report_error):
+        apps.extend(Path(directory, name) for name in folders + files if name.endswith(".app")
+                    and not name.startswith("."))
+        folders[:] = [name for name in folders if not name.startswith(".") and not name.endswith(".app")]
+    return sorted(apps, key=lambda app: str(app).casefold())
+
+
+def _numeric_version(version: str) -> str:
+    return re.sub(r"(?:\.0)+$", "", version) if re.fullmatch(r"\d+(?:\.\d+)*", version) else ""
+
+
+def get_applications_section() -> Section:
+    section = Section("macOS Applications", STATUS_OK)
+    if platform.system() != "Darwin":
+        section.note = "Application audit applies only to macOS."
+        return section
+
+    installed = _read_casks(section, ["brew", "info", "--json=v2", "--cask", "--installed"],
+                            "Installed casks", installed=True)
+    catalog = _read_casks(section, ["curl", "--fail", "--silent", "--show-error", "--compressed",
+                                   CASK_CATALOG_URL], "Public cask catalog")
+    candidates = _catalog_matches(catalog or [])
+    installed_tokens = {cask["token"] for cask in installed or []}
+    targets = {}
+    for cask in installed or []:
+        for artifact in cask["artifacts"]:
+            if "app" not in artifact:
+                continue
+            target = artifact.get("target")
+            if not isinstance(target, str) or not Path(target).is_absolute():
+                section.add(cask["token"], "Cask target unknown", STATUS_ERROR, "invalid Homebrew app target")
+            elif Path(target).is_relative_to(APPLICATIONS_DIR):
+                targets[Path(target)] = cask
+
+    apps = _app_paths(APPLICATIONS_DIR, section)
+    section.add("App bundles found", str(len(apps)))
+    vendor_helpers = (
+        "com.logi.ghub.installer", "com.logi.optionsplus.driverhost",
+        "com.logi.pluginservice", "com.realvnc.vncserver_uninstaller",
+    )
+    unmanaged_matches = 0
+    for app in apps:
+        label = str(app.relative_to(APPLICATIONS_DIR))
+        try:
+            wrapped = (app / "WrappedBundle").is_dir()
+            bundle = app / ("WrappedBundle" if wrapped else "Contents")
+            with (bundle / "Info.plist").open("rb") as stream:
+                info = plistlib.load(stream)
+            if not isinstance(info, dict):
+                raise ValueError("expected an app metadata dictionary")
+            app_store = (bundle / "_MASReceipt" / "receipt").is_file() or (
+                wrapped and (app / "Wrapper" / "iTunesMetadata.plist").is_file()
+            )
+            system_app = app.is_symlink() and app.resolve().is_relative_to("/System")
+        except (OSError, ValueError, RuntimeError, plistlib.InvalidFileException, ExpatError) as error:
+            section.add(label, "Bundle unreadable", STATUS_ERROR, str(error))
+            continue
+
+        cask = targets.get(app)
+        matching = candidates.get(app.stem.casefold(), set())
+        candidate_text = ", ".join(
+            f"{token} (vendor installer)" if via_installer else token
+            for token, via_installer in sorted(matching)
+        )
+        if cask:
+            token = cask["token"]
+            expected = str(cask.get("installed", "")).split(",")[0]
+            actual = str(info.get("CFBundleShortVersionString", ""))
+            expected_number, actual_number = _numeric_version(expected), _numeric_version(actual)
+            versions = f" — cask {expected or 'unknown'}, app {actual or 'unknown'}"
+            if app_store:
+                section.add(label, f"{token}{versions}", STATUS_WARN, "App Store edition at the cask target")
+            elif expected_number and actual_number and expected_number != actual_number:
+                section.add(label, f"{token}{versions}", STATUS_WARN, "bundle version differs from cask registration")
+            else:
+                section.add(label, f"Installed cask: {token}{versions}")
+        elif app_store:
+            section.add(label, "App Store" + (f"; cask alternative: {candidate_text}" if matching else ""))
+        elif system_app:
+            section.add(label, "Apple system app")
+        elif info.get("CFBundleIdentifier") in vendor_helpers:
+            section.add(label, "Vendor helper or uninstaller; not a separate cask")
+        elif matching:
+            installers = sorted(token for token, via_installer in matching if via_installer and token in installed_tokens)
+            if installers:
+                section.add(label, f"Vendor installer cask registered: {', '.join(installers)}; bundle not tracked")
+            elif installed is None:
+                section.add(label, f"Cask available: {candidate_text}; registration not verified")
+            else:
+                unmanaged_matches += 1
+                section.add(label, f"Cask available: {candidate_text}")
+        else:
+            section.add(label, "No public cask match" if catalog is not None else "Cask availability unknown")
+
+    for app in sorted(targets.keys() - set(apps)):
+        section.add(str(app.relative_to(APPLICATIONS_DIR)), targets[app]["token"], STATUS_ERROR,
+                    "registered cask target is missing")
+    if unmanaged_matches:
+        section.add("Cask coverage", f"{unmanaged_matches} app bundle(s) have a cask but aren't managed",
+                    STATUS_WARN, "see app rows for candidates")
     return section
 
 
@@ -428,6 +610,7 @@ def build_sections(output_path: Path = DEFAULT_OUTPUT) -> list[Section]:
         get_os_section(),
         get_disk_section(),
         get_brew_section(),
+        get_applications_section(),
         get_python_section(),
         get_hermes_section(),
         get_git_section(output_path),

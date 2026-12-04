@@ -65,7 +65,8 @@ Skills describe the workflows; the code they run (`scripts/`, `src/`,
 2. **Create the virtual environment** — in HAP:
    `python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt`.
 3. **Restore the runtime** — run `hap-maintenance` (update mode) for
-   Homebrew, Hermes and Ollama.
+   Homebrew, Hermes and Ollama. Run `hap-default-apps` to check and install the
+   default macOS applications from `config/Brewfile`.
 4. **Restore subproject standards** — run `hap-propagate-standard` for each
    subproject.
 5. **Verify the architecture** — run the reference check in **1.3** step 5.
@@ -134,6 +135,26 @@ User requests, newest last, with where each one is captured:
     Windows key-based LAN connection, safe `authorized_keys` editing, optional
     Windows hosts-file setup, and recursive `put -R` usage. Captured in
     `hap-openssh-sftp-server` 1.3 steps 4–5, 1.4 step 1, and 1.5 steps 1–2.
+19. **Default macOS applications** — 2026-12-04: maintain an editable list of
+    default applications, check whether they are installed, and install missing
+    Homebrew casks. Include the eight unique requested casks, with force enabled
+    only for Bitwarden. Captured in `hap-default-apps` 1.3 steps 1–5 and
+    `config/Brewfile`.
+20. **Install Homebrew first** — 2026-12-04: before checking default apps,
+    make sure Homebrew is installed and install it with the official
+    `install.sh` script when missing. Captured in `hap-default-apps` 1.3 step 1.
+21. **Record installed Homebrew packages** — 2026-12-04: add the taps,
+    top-level formulae and casks already installed with Homebrew to
+    `config/Brewfile`, and check/install them in the default setup. Captured in
+    `hap-default-apps` 1.2 (`sync`) and 1.3 steps 2–5.
+22. **Convert unmanaged apps one by one** — 2026-12-04: uninstall apps
+    installed outside Homebrew and reinstall them as casks, one at a time from
+    the top of the Brewfile, stopping after each. Captured in
+    `hap-default-apps` 1.3 step 6.
+23. **Daily application cask audit** — 2026-12-04: include the read-only
+    `/Applications` scan and Homebrew cask comparison in the daily workspace
+    report. Captured in `hap-default-apps` 1.3 step 7 and
+    `hap-daily-routine` 1.3.1 step 7.
 
 ## **1.6 Guardrails**
 

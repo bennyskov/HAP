@@ -1,0 +1,35 @@
+# Default macOS setup. Add one entry per line; keep names unique.
+# Taps
+tap "momenbasel/tap"
+tap "steipete/tap"
+
+# Command-line tools (formulae)
+brew "azure-cli"
+brew "coreutils"
+brew "ffmpeg"
+brew "fnm"
+brew "freetds"
+brew "gemini-cli" # Google Gemini command-line tool.
+brew "gh"
+brew "himalaya"
+brew "mole"
+brew "node@20"
+brew "nvm"
+brew "ollama"
+brew "pipenv"
+brew "pipx"
+brew "ripgrep"
+brew "virtualenv"
+
+# Applications (casks)
+cask "appcleaner"
+cask "visual-studio-code"
+cask "google-chrome"
+cask "daisydisk"
+cask "bitwarden", args: { force: true }
+cask "obsidian"
+cask "gemini" # MacPaw Gemini 2 duplicate-file cleaner, not Google Gemini.
+cask "claude"
+cask "devtunnel"
+cask "docker-desktop"
+cask "ngrok"
