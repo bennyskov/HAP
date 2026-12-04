@@ -8,18 +8,19 @@ This document tracks the current state of the `BASE`-level Hermes runtime (macOS
 
 Updated by the `hap-maintenance` skill's "Documentation and Cleanup" step. Reflects the most recent maintenance pass.
 
-- Last updated: 2026-12-01
-- Hermes Agent version: v0.23.5 (2026.9.24) (local `a428f5344f77`, stable update channel; up to date)
+- Last updated: 2026-12-03
+- Hermes Agent version: v0.23.6 (2026.9.24) (local `a6d60eda2aa6`, stable update channel; up to date)
 - Install method: git, at `~/.hermes/hermes-agent`
 - Python: 3.14.9
-- Config version: v50 (migrated during the 2026-10-10 update; not re-reported by `hermes status` since)
+- Config version: v56 (migrated from v54 during the 2026-12-03 update)
 - Active local model: `qwen2.5-coder:7b` (Ollama)
 - Gateway manager: `launchd`
-- Provider connectivity (2026-12-01, read-only list/key endpoints): OpenRouter, OpenAI, Anthropic, Gemini, and local Ollama all return 200. `GITHUB_TOKEN` in `~/.config/hermes/env.zsh` returns 401 and overrides the valid `gh` keyring login; rotate or remove it.
-- Ollama: 0.40.19_1 (Homebrew service `sh.brew.ollama`). The formula upgrade unloads the service; restart it with `brew services start ollama`.
-- Docker Desktop: no cask update pending. The `bitwarden` cask upgrade is pending administrator authentication.
+- Provider connectivity: On 2026-12-03, local Ollama and unauthenticated OpenRouter model-list endpoints returned 200. OpenAI, Anthropic, Gemini, and GitHub endpoints were reachable without credentials, but authenticated access was not checked. On 2026-12-01, the configured `GITHUB_TOKEN` returned 401 and overrode the valid `gh` keyring login; rotate or remove it.
+- Ollama: 0.40.19_1 (Homebrew service `sh.brew.ollama`, started during the 2026-12-03 pass). The formula upgrade unloads the service; restart it with `brew services start ollama`.
+- Casks: `brew outdated --cask` reported none on 2026-12-03.
+- Latest maintenance (2026-12-03): Homebrew upgraded `ca-certificates`, `openssl@3`, `openssl@4`, `pipenv`, and `sdl3`. The untrusted `momenbasel/tap` and `steipete/tap` were excluded. Hermes updated from v0.23.5 to v0.23.6, migrated config to v56, and reported an unknown `messaging` toolset for `cli` and a pending `homeassistant` plugin update. Two old update autostashes remain untouched. Hermes cleared 160 stale cache directories during its update; the pass removed another 2,044 bytecode files outside protected directories. The active Ollama model was refreshed, the gateway restarted, and HAP venv auto-activation passed. Zsh reported missing Docker completion targets.
 - Subsequent maintenance on 2026-12-01: Homebrew formulae and Hermes remained current; `bitwarden` remained pending. Hermes cleared 153 stale cache directories during its update, and the maintenance pass removed 58 additional `.pyc` files and 14 empty cache directories outside protected paths. The active Ollama model was refreshed, its client and server both reported 0.40.19, and the gateway restarted successfully. Shell activation and provider results were unchanged.
-- Latest maintenance: The 2026-12-01 pass upgraded `pipx`, `simdutf`, `mlx`, `mlx-c`, `freetds`, `node` (26.14.0), `ollama`, and `virtualenv`. Hermes was already up to date and restarted its gateway during `hermes update`. The pass cleared 1,624 `.pyc` files, restarted Ollama, and refreshed the model. A repeat pass on 2026-11-28 found Homebrew and Hermes up to date, refreshed the active model, cleared caches in permitted directories, and restarted the gateway successfully. Earlier that day, Homebrew upgraded `libffi`, `himalaya`, `zstd`, `pipenv`, `gh`, `pipx`, `libyaml`, `gemini-cli`, and `ollama`, and Hermes upgraded from v0.23.4 to v0.23.5. Homebrew's outdated check excludes the untrusted `steipete/tap`, and `gemini-cli` is deprecated and scheduled for disablement on 2026-12-18. Hermes still reports two old, unrestored update autostashes and a pending `homeassistant` plugin update. The Ollama server was not restarted to avoid interrupting other users.
+- Earlier maintenance: The 2026-12-01 pass upgraded `pipx`, `simdutf`, `mlx`, `mlx-c`, `freetds`, `node` (26.14.0), `ollama`, and `virtualenv`. Hermes was already up to date and restarted its gateway during `hermes update`. The pass cleared 1,624 `.pyc` files, restarted Ollama, and refreshed the model. A repeat pass on 2026-11-28 found Homebrew and Hermes up to date, refreshed the active model, cleared caches in permitted directories, and restarted the gateway successfully. Earlier that day, Homebrew upgraded `libffi`, `himalaya`, `zstd`, `pipenv`, `gh`, `pipx`, `libyaml`, `gemini-cli`, and `ollama`, and Hermes upgraded from v0.23.4 to v0.23.5. Homebrew's outdated check excludes the untrusted `steipete/tap`, and `gemini-cli` is deprecated and scheduled for disablement on 2026-12-18. Hermes still reports two old, unrestored update autostashes and a pending `homeassistant` plugin update. The Ollama server was not restarted to avoid interrupting other users.
 - Shell activation: the zsh hook activates the HAP venv on `cd`; no `python`/`python3` aliases override it.
 
 ## **1.3 Key Commands**
