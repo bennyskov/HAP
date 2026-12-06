@@ -49,6 +49,17 @@ class DiskCleanupTests(unittest.TestCase):
         result = cleanup(self.home, apply=True, now=self.now)
         self.assertEqual((result.deleted_files, accessed.exists()), (0, True))
 
+    def test_should_include_recent_files_only_when_requested_without_bypassing_protections(self) -> None:
+        recent = self.cache_file("app/recent", 1)
+        protected = self.cache_file("app/credentials/keep", 1)
+        link = self.cache / "link"
+        link.symlink_to(recent)
+        preview = cleanup(self.home, include_recent=True, now=self.now)
+        self.assertEqual((preview.eligible_files, preview.deleted_files, recent.exists()), (1, 0, True))
+        applied = cleanup(self.home, apply=True, include_recent=True, now=self.now)
+        self.assertEqual((applied.deleted_files, recent.exists(), protected.exists(), link.is_symlink()),
+                         (1, False, True, True))
+
     def test_should_retain_recently_changed_files_despite_old_mtime(self) -> None:
         changed = self.cache_file("app/changed", 100)
         result = cleanup(self.home, apply=True, now=time.time())

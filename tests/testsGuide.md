@@ -14,7 +14,8 @@ python3 -B -m unittest discover -s tests -p 'test_disk_cleanup.py' -v
 [test_disk_cleanup.py](test_disk_cleanup.py) tests
 [disk_cleanup.py](../scripts/disk_cleanup.py) using isolated temporary fixtures,
 never the real user's caches. Cases cover preview mode, separate 7/30-day
-retention boundaries, recent access/change protection, retained directories,
+retention boundaries, recent access/change protection, an explicit one-time
+age override that still protects excluded entries, retained directories,
 symlinks, hardlinks, protected content, changes between scanning and deletion,
 missing caches, and explicit I/O failures including the CLI's nonzero exit status.
 

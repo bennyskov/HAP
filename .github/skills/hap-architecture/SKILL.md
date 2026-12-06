@@ -185,6 +185,10 @@ User requests, newest last, with where each one is captured:
     IDs, function name, a colored bullet in the matching red/yellow/green
     column, and a text explanation. Captured in `hap-daily-routine` 1.3.1
     step 10.
+32. **Reset user caches once and retain daily age limits** — 2026-12-06:
+    clear verified user caches once regardless of age, then keep the
+    age-limited daily cleanup immediately before backup. Captured in
+    `hap-daily-routine` 1.3.1 step 2 and `scripts/disk_cleanup.py`.
 
 ## **1.6 Guardrails**
 

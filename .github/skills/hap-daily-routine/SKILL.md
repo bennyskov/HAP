@@ -55,6 +55,24 @@ None of them, individually or combined, cover "is there uncommitted or unpushed 
    mounted filesystems and protected directory names, and never cleans system
    caches, Trash, Downloads, projects, credentials, models, or Docker data.
    No sudo. Omitting `--apply` provides a read-only preview.
+   For an explicitly requested one-time reset only, add `--include-recent`
+   to the preview and then to `--apply` to include files of any age without
+   bypassing the other safeguards. Close apps where practical. For verified
+   default uv and npm package caches, use their native cleanup commands in
+   the same one-time pass, not the file scanner or the schedule. Confirm the
+   cache paths are user-owned local directories, not symlinks or mount
+   points, before running:
+
+   ```bash
+   uv --no-config cache clean --cache-dir "$HOME/.cache/uv"
+   npm cache clean --force --cache "$HOME/.npm"
+   ```
+
+   Skip uv if any installed environment uses uv's symlink link mode, and
+   do not force uv cleanup. The npm command clears `_cacache`, not `_npx`
+   or the rest of `~/.npm`. System caches, other app data, and unverified
+   cache locations are out of scope. The scheduled pass never uses the
+   age override or the package-cache reset commands.
    Report eligible/deleted counts, allocated MiB, skipped entries, and errors;
    allocated size is not guaranteed freed disk space. If cleanup returns nonzero,
    report the partial failure, do not retry deletion automatically, and continue

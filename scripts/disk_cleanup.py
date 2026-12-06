@@ -47,7 +47,9 @@ def _open_directory(path: Path) -> int:
         raise
 
 
-def cleanup(home: Path, *, apply: bool = False, now: float | None = None) -> CleanupResult:
+def cleanup(
+    home: Path, *, apply: bool = False, include_recent: bool = False, now: float | None = None
+) -> CleanupResult:
     """Scan only Library/Caches beneath home; report failures and retain directories."""
     result = CleanupResult()
     root = home / "Library" / "Caches"
@@ -85,12 +87,15 @@ def cleanup(home: Path, *, apply: bool = False, now: float | None = None) -> Cle
                     if (
                         not stat.S_ISREG(info.st_mode)
                         or info.st_nlink != 1
-                        or max(info.st_mtime, info.st_atime, info.st_ctime) >= timestamp - days * DAY
+                        or (
+                            not include_recent
+                            and max(info.st_mtime, info.st_atime, info.st_ctime) >= timestamp - days * DAY
+                        )
                     ):
                         result.skipped_files += 1
                         continue
                     if apply:
-                        # Recheck identity and age metadata immediately before unlinking.
+                        # Recheck identity and metadata immediately before unlinking.
                         current = os.stat(entry.name, dir_fd=fd, follow_symlinks=False)
                         if current != info:
                             result.skipped_files += 1
@@ -126,13 +131,15 @@ def cleanup(home: Path, *, apply: bool = False, now: float | None = None) -> Cle
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--apply", action="store_true", help="Delete stale cache files (default: preview)")
+    parser.add_argument("--apply", action="store_true", help="Delete eligible cache files (default: preview)")
+    parser.add_argument("--include-recent", action="store_true",
+                        help="Ignore age limits for a one-time cleanup; use with apps closed where practical")
     args = parser.parse_args(argv)
     if sys.platform != "darwin":
         parser.error("This cleanup is restricted to macOS")
     if os.geteuid() == 0:
         parser.error("Run as your normal user, never with sudo")
-    result = cleanup(Path.home(), apply=args.apply)
+    result = cleanup(Path.home(), apply=args.apply, include_recent=args.include_recent)
     mode = "APPLY" if args.apply else "PREVIEW"
     print(
         f"{mode}: eligible={result.eligible_files}, deleted={result.deleted_files}, "
