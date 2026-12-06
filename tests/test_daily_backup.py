@@ -143,8 +143,13 @@ class ArchiveTests(unittest.TestCase):
             source.mkdir()
             volume.mkdir()
             (source / ".skip").write_text("excluded")
+            for name in (".Trashes", ".TemporaryItems", ".DocumentRevisions-V100"):
+                excluded = source / name
+                excluded.mkdir()
+                os.mkfifo(excluded / "must-not-be-visited")
             (source / ".hidden").mkdir()
             (source / ".hidden" / ".nested").write_text("included")
+            (source / ".hidden" / ".Trashes").mkdir()
             (source / "empty").mkdir()
             old_file = source / "old"
             old_file.write_text("old")
@@ -156,7 +161,9 @@ class ArchiveTests(unittest.TestCase):
             archives = sorted(destination.glob("*.zip"))
             self.assertEqual(len(archives), 5)
             with zipfile.ZipFile(archives[-1]) as archive:
-                self.assertEqual(set(archive.namelist()), {".hidden/", ".hidden/.nested", "empty/", "old"})
+                self.assertEqual(set(archive.namelist()), {
+                    ".hidden/", ".hidden/.nested", ".hidden/.Trashes/", "empty/", "old",
+                })
                 self.assertEqual(archive.read(".hidden/.nested"), b"included")
                 self.assertEqual(archive.getinfo("old").date_time[0], 1980)
 

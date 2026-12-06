@@ -128,3 +128,9 @@ On a restored Mac, clone HAP and run this skill in install mode; step 1
 installs Homebrew first when needed. it is an on-demand setup workflow; only the audit in step 7 runs daily.
 Checking the application bundle does not verify app
 licensing, sign-in or successful launch.
+
+## **1.5 Default app exclusions**
+
+1. **Leave Docker Desktop out of the default setup** — do not include the
+   `docker-desktop` cask in the Brewfile or reinstall it as part of restoring
+   HAP. Docker Desktop may still be installed on demand for separate projects.

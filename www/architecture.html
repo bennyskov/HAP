@@ -133,7 +133,7 @@
     <div class="eyebrow">HAP workspace</div>
     <h1>Architecture</h1>
     <p class="intro">How HAP is built and what runs every day. Every box carries a reference
-      badge such as <span class="ref">1.3.1 step 1 · Disk cleanup</span> — the same number and
+      badge such as <span class="ref">1.3.1 step 1 · Opening git sync</span> — the same number and
       step name are in the skill shown next to it. Click a box to open that skill.</p>
 
     <h2>How to read this page</h2>
@@ -199,14 +199,32 @@
     <h2>Daily routine flowchart</h2>
     <p class="lead">Entry point: <code>hap-daily-routine</code>. Green boxes are the steps inside the called skill.</p>
     <div class="flow">
-      <a class="node" href="../.github/skills/hap-daily-routine/SKILL.md" data-skill="hap-daily-routine" data-section="1.3.1" data-step="1" data-name="Disk cleanup">
-        <span class="ref">1.3.1 step 1 · Disk cleanup</span><span class="skill">hap-daily-routine</span>
+      <a class="node" href="../.github/skills/hap-daily-routine/SKILL.md" data-skill="hap-daily-routine" data-section="1.7" data-step="1" data-name="Schedule the daily tier at 05:00">
+        <span class="ref">1.7 step 1 · Schedule the daily tier at 05:00</span><span class="skill">hap-daily-routine</span>
+        <span class="desc">Hermes cron executes the daily script directly at 05:00 Copenhagen time, with local output, a status email, and no late catch-up.</span>
+      </a>
+      <a class="node" href="../.github/skills/hap-daily-routine/SKILL.md" data-skill="hap-daily-routine" data-section="1.7" data-step="3" data-name="Verify a real cron run">
+        <span class="ref">1.7 step 3 · Verify a real cron run</span><span class="skill">hap-daily-routine</span>
+        <span class="desc">Confirm the cron execution, both dashboard timestamps, and email delivery.</span>
+      </a>
+      <div class="arrow"></div>
+      <a class="node" href="../.github/skills/hap-daily-routine/SKILL.md" data-skill="hap-daily-routine" data-section="1.3.1" data-step="1" data-name="Opening git sync">
+        <span class="ref">1.3.1 step 1 · Opening git sync</span><span class="skill">hap-daily-routine</span>
+        <span class="desc">Commit and push eligible work for HAP, BUD, STRM, and future covered projects using 1.3.3 Safe git sync.</span>
+      </a>
+      <a class="node" href="../.github/skills/hap-daily-routine/SKILL.md" data-skill="hap-daily-routine" data-section="1.7" data-step="2" data-name="Review Git before unattended sync">
+        <span class="ref">1.7 step 2 · Review Git before unattended sync</span><span class="skill">hap-daily-routine</span>
+        <span class="desc">Scheduled runs publish only the reviewed Git snapshot; report other changes as blocked.</span>
+      </a>
+      <div class="arrow"></div>
+      <a class="node" href="../.github/skills/hap-daily-routine/SKILL.md" data-skill="hap-daily-routine" data-section="1.3.1" data-step="2" data-name="Disk cleanup">
+        <span class="ref">1.3.1 step 2 · Disk cleanup</span><span class="skill">hap-daily-routine</span>
         <span class="desc">Delete old pip/Homebrew (&gt;7 days) and app cache files (&gt;30 days) in <code>~/Library/Caches</code>.</span>
       </a>
       <div class="arrow"></div>
       <div>
-        <a class="node" href="../.github/skills/hap-daily-routine/SKILL.md" data-skill="hap-daily-routine" data-section="1.3.1" data-step="2" data-name="Daily backup">
-          <span class="ref">1.3.1 step 2 · Daily backup</span><span class="skill">hap-daily-routine</span>
+        <a class="node" href="../.github/skills/hap-daily-routine/SKILL.md" data-skill="hap-daily-routine" data-section="1.3.1" data-step="3" data-name="Daily backup">
+          <span class="ref">1.3.1 step 3 · Daily backup</span><span class="skill">hap-daily-routine</span>
           <span class="desc">Runs the <code>hap-daily-backup</code> skill:</span>
         </a>
         <div class="sub">
@@ -223,7 +241,7 @@
           </a>
           <a class="node" href="../.github/skills/hap-daily-backup/SKILL.md" data-skill="hap-daily-backup" data-section="1.3" data-step="4" data-name="Archive the backup shared volume">
             <span class="ref">1.3 step 4 · Archive the backup shared volume</span><span class="skill">hap-daily-backup</span>
-            <span class="desc">Create a dated ZIP on Virtuel Machines and keep the latest five.</span>
+            <span class="desc">Create a dated ZIP on Virtuel Machines, omit the three specified top-level macOS directories, and keep the latest five.</span>
           </a>
           <a class="node" href="../.github/skills/hap-daily-backup/SKILL.md" data-skill="hap-daily-backup" data-section="1.3" data-step="5" data-name="Make PRIVAT files iCloud-only">
             <span class="ref">1.3 step 5 · Make PRIVAT files iCloud-only</span><span class="skill">hap-daily-backup</span>
@@ -232,25 +250,25 @@
         </div>
       </div>
       <div class="arrow"></div>
-      <a class="node" href="../.github/skills/hap-daily-routine/SKILL.md" data-skill="hap-daily-routine" data-section="1.3.1" data-step="3" data-name="Git status sweep">
-        <span class="ref">1.3.1 step 3 · Git status sweep</span><span class="skill">hap-daily-routine</span>
+      <a class="node" href="../.github/skills/hap-daily-routine/SKILL.md" data-skill="hap-daily-routine" data-section="1.3.1" data-step="4" data-name="Git status sweep">
+        <span class="ref">1.3.1 step 4 · Git status sweep</span><span class="skill">hap-daily-routine</span>
         <span class="desc">HAP, BUD, STRM: uncommitted, untracked, ahead/behind; list visible reports separately.</span>
       </a>
       <div class="arrow"></div>
-      <a class="node" href="../.github/skills/hap-daily-routine/SKILL.md" data-skill="hap-daily-routine" data-section="1.3.1" data-step="4" data-name="Standard drift check">
-        <span class="ref">1.3.1 step 4 · Standard drift check</span><span class="skill">hap-daily-routine</span>
+      <a class="node" href="../.github/skills/hap-daily-routine/SKILL.md" data-skill="hap-daily-routine" data-section="1.3.1" data-step="5" data-name="Standard drift check">
+        <span class="ref">1.3.1 step 5 · Standard drift check</span><span class="skill">hap-daily-routine</span>
         <span class="desc"><code>hap-copilot-standard-check</code> plus the architecture reference check.</span>
       </a>
       <div class="arrow"></div>
-      <a class="node" href="../.github/skills/hap-daily-routine/SKILL.md" data-skill="hap-daily-routine" data-section="1.3.1" data-step="5" data-name="Runtime check">
-        <span class="ref">1.3.1 step 5 · Runtime check</span><span class="skill">hap-daily-routine</span>
+      <a class="node" href="../.github/skills/hap-daily-routine/SKILL.md" data-skill="hap-daily-routine" data-section="1.3.1" data-step="6" data-name="Runtime check">
+        <span class="ref">1.3.1 step 6 · Runtime check</span><span class="skill">hap-daily-routine</span>
         <span class="desc"><code>hap-maintenance check</code> (read-only): Hermes, venv, API.</span>
       </a>
       <div class="arrow"></div>
       <div>
-        <a class="node" href="../.github/skills/hap-daily-routine/SKILL.md" data-skill="hap-daily-routine" data-section="1.3.1" data-step="6" data-name="Daily git sync">
-          <span class="ref">1.3.1 step 6 · Daily git sync</span><span class="skill">hap-daily-routine</span>
-          <span class="desc">Commit message starts with <code>hap-daily-routine:</code>. Uses 1.3.3 Safe git sync:</span>
+        <a class="node" href="../.github/skills/hap-daily-routine/SKILL.md" data-skill="hap-daily-routine" data-section="1.3.1" data-step="7" data-name="Daily git sync">
+          <span class="ref">1.3.1 step 7 · Daily git sync</span><span class="skill">hap-daily-routine</span>
+          <span class="desc">Sync any new work since the opening pass. Both passes use 1.3.3 Safe git sync:</span>
         </a>
         <div class="sub">
           <a class="node" href="../.github/skills/hap-daily-routine/SKILL.md" data-skill="hap-daily-routine" data-section="1.3.3" data-step="1" data-name="Preflight">
@@ -271,8 +289,8 @@
         </div>
       </div>
       <div class="arrow"></div>
-      <a class="node" href="../.github/skills/hap-daily-routine/SKILL.md" data-skill="hap-daily-routine" data-section="1.3.1" data-step="7" data-name="Workspace status dashboard">
-        <span class="ref">1.3.1 step 7 · Workspace status dashboard</span><span class="skill">hap-daily-routine</span>
+      <a class="node" href="../.github/skills/hap-daily-routine/SKILL.md" data-skill="hap-daily-routine" data-section="1.3.1" data-step="8" data-name="Workspace status dashboard">
+        <span class="ref">1.3.1 step 8 · Workspace status dashboard</span><span class="skill">hap-daily-routine</span>
         <span class="desc"><code>www/status-report.html</code></span>
       </a>
       <a class="node" href="../.github/skills/hap-default-apps/SKILL.md" data-skill="hap-default-apps" data-section="1.3" data-step="7" data-name="Audit application cask coverage">
@@ -280,9 +298,14 @@
         <span class="desc">Read-only dashboard comparison of <code>/Applications</code> with Homebrew cask registrations and the public catalog.</span>
       </a>
       <div class="arrow"></div>
-      <a class="node" href="../.github/skills/hap-daily-routine/SKILL.md" data-skill="hap-daily-routine" data-section="1.3.1" data-step="8" data-name="Report">
-        <span class="ref">1.3.1 step 8 · Report</span><span class="skill">hap-daily-routine</span>
+      <a class="node" href="../.github/skills/hap-daily-routine/SKILL.md" data-skill="hap-daily-routine" data-section="1.3.1" data-step="9" data-name="Report">
+        <span class="ref">1.3.1 step 9 · Report</span><span class="skill">hap-daily-routine</span>
         <span class="desc">Summary per repo and check; both reports linked from the home page.</span>
+      </a>
+      <div class="arrow"></div>
+      <a class="node" href="../.github/skills/hap-daily-routine/SKILL.md" data-skill="hap-daily-routine" data-section="1.3.1" data-step="10" data-name="Email the daily report">
+        <span class="ref">1.3.1 step 10 · Email the daily report</span><span class="skill">hap-daily-routine</span>
+        <span class="desc">Email the step IDs, function names, red/yellow/green status bullets, explanations, and workspace dashboard link.</span>
       </a>
       <div class="arrow"></div>
       <a class="node decision" href="../.github/skills/hap-daily-routine/SKILL.md" data-skill="hap-daily-routine" data-section="1.4" data-name="Decision flow">
@@ -495,11 +518,11 @@
     <div class="grid">
       <a class="node" href="../.github/skills/hap-architecture/SKILL.md" data-skill="hap-architecture" data-section="1.5" data-step="1" data-name="Disk cleanup">
         <span class="ref">1.5 step 1 · Disk cleanup</span>
-        <span class="desc">&rarr; hap-daily-routine 1.3.1 step 1</span>
+        <span class="desc">&rarr; hap-daily-routine 1.3.1 step 2</span>
       </a>
       <a class="node" href="../.github/skills/hap-architecture/SKILL.md" data-skill="hap-architecture" data-section="1.5" data-step="2" data-name="Daily backup">
         <span class="ref">1.5 step 2 · Daily backup</span>
-        <span class="desc">&rarr; hap-daily-backup 1.3 steps 1–2, hap-daily-routine 1.3.1 step 2</span>
+        <span class="desc">&rarr; hap-daily-backup 1.3 steps 1–2, hap-daily-routine 1.3.1 step 3</span>
       </a>
       <a class="node" href="../.github/skills/hap-architecture/SKILL.md" data-skill="hap-architecture" data-section="1.5" data-step="3" data-name="Backup status report">
         <span class="ref">1.5 step 3 · Backup status report</span>
@@ -507,7 +530,7 @@
       </a>
       <a class="node" href="../.github/skills/hap-architecture/SKILL.md" data-skill="hap-architecture" data-section="1.5" data-step="4" data-name="Daily git sync">
         <span class="ref">1.5 step 4 · Daily git sync</span>
-        <span class="desc">&rarr; hap-daily-routine 1.3.1 step 6 and 1.3.3</span>
+        <span class="desc">&rarr; hap-daily-routine 1.3.1 steps 1 and 7 and 1.3.3</span>
       </a>
       <a class="node" href="../.github/skills/hap-architecture/SKILL.md" data-skill="hap-architecture" data-section="1.5" data-step="5" data-name="Status home page">
         <span class="ref">1.5 step 5 · Status home page</span>
@@ -523,7 +546,7 @@
       </a>
       <a class="node" href="../.github/skills/hap-architecture/SKILL.md" data-skill="hap-architecture" data-section="1.5" data-step="8" data-name="Web page directory">
         <span class="ref">1.5 step 8 · Web page directory</span>
-        <span class="desc">&rarr; hap-architecture 1.7 step 1, hap-daily-routine 1.3.1 step 7</span>
+        <span class="desc">&rarr; hap-architecture 1.7 step 1, hap-daily-routine 1.3.1 step 8</span>
       </a>
       <a class="node" href="../.github/skills/hap-architecture/SKILL.md" data-skill="hap-architecture" data-section="1.5" data-step="9" data-name="Backup report directory">
         <span class="ref">1.5 step 9 · Backup report directory</span>
@@ -583,7 +606,39 @@
       </a>
       <a class="node" href="../.github/skills/hap-architecture/SKILL.md" data-skill="hap-architecture" data-section="1.5" data-step="23" data-name="Daily application cask audit">
         <span class="ref">1.5 step 23 · Daily application cask audit</span>
-        <span class="desc">&rarr; hap-default-apps 1.3 step 7, hap-daily-routine 1.3.1 step 7</span>
+        <span class="desc">&rarr; hap-default-apps 1.3 step 7, hap-daily-routine 1.3.1 step 8</span>
+      </a>
+      <a class="node" href="../.github/skills/hap-architecture/SKILL.md" data-skill="hap-architecture" data-section="1.5" data-step="24" data-name="Opening git sync for all projects">
+        <span class="ref">1.5 step 24 · Opening git sync for all projects</span>
+        <span class="desc">&rarr; hap-daily-routine 1.3.1 step 1 and 1.3.3</span>
+      </a>
+      <a class="node" href="../.github/skills/hap-architecture/SKILL.md" data-skill="hap-architecture" data-section="1.5" data-step="25" data-name="Daily routine at 05:00">
+        <span class="ref">1.5 step 25 · Daily routine at 05:00</span>
+        <span class="desc">&rarr; hap-daily-routine 1.7 step 1</span>
+      </a>
+      <a class="node" href="../.github/skills/hap-architecture/SKILL.md" data-skill="hap-architecture" data-section="1.5" data-step="26" data-name="Daily report by email">
+        <span class="ref">1.5 step 26 · Daily report by email</span>
+        <span class="desc">&rarr; hap-daily-routine 1.3.1 step 10</span>
+      </a>
+      <a class="node" href="../.github/skills/hap-architecture/SKILL.md" data-skill="hap-architecture" data-section="1.5" data-step="27" data-name="Execute real daily work from Hermes cron">
+        <span class="ref">1.5 step 27 · Execute real daily work from Hermes cron</span>
+        <span class="desc">&rarr; hap-daily-routine 1.7 steps 1–3</span>
+      </a>
+      <a class="node" href="../.github/skills/hap-architecture/SKILL.md" data-skill="hap-architecture" data-section="1.5" data-step="28" data-name="Exclude protected archive directories">
+        <span class="ref">1.5 step 28 · Exclude protected archive directories</span>
+        <span class="desc">&rarr; hap-daily-backup 1.3 step 4</span>
+      </a>
+      <a class="node" href="../.github/skills/hap-architecture/SKILL.md" data-skill="hap-architecture" data-section="1.5" data-step="29" data-name="Remove Docker Desktop from the defaults">
+        <span class="ref">1.5 step 29 · Remove Docker Desktop from the defaults</span>
+        <span class="desc">&rarr; hap-default-apps 1.5 step 1</span>
+      </a>
+      <a class="node" href="../.github/skills/hap-architecture/SKILL.md" data-skill="hap-architecture" data-section="1.5" data-step="30" data-name="Explain and link the emailed checks">
+        <span class="ref">1.5 step 30 · Explain and link the emailed checks</span>
+        <span class="desc">&rarr; hap-daily-routine 1.3.1 step 10</span>
+      </a>
+      <a class="node" href="../.github/skills/hap-architecture/SKILL.md" data-skill="hap-architecture" data-section="1.5" data-step="31" data-name="Show the emailed checks in a status table">
+        <span class="ref">1.5 step 31 · Show the emailed checks in a status table</span>
+        <span class="desc">&rarr; hap-daily-routine 1.3.1 step 10</span>
       </a>
     </div>
   </main>

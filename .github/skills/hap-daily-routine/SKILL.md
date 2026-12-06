@@ -26,9 +26,17 @@ None of them, individually or combined, cover "is there uncommitted or unpushed 
 
 ## **1.3 Two tiers**
 
-### **1.3.1 Daily tier (cleanup, backup, checks, and git sync)**
+### **1.3.1 Daily tier (git sync, cleanup, backup, and checks)**
 
-1. **Disk cleanup** — run first, before any other daily or periodic action:
+1. **Opening git sync** — before cleanup, backup, or other maintenance,
+   apply **1.3.3** to every project repo in **1.1**. Commit eligible local
+   changes and push pending local commits to each repo's verified upstream.
+   Report the outcome per repo. If a repo is blocked, continue with the
+   others; do not retry that repo later in the same run unless the blocker
+   has been explicitly resolved. Scheduled runs use the reviewed snapshot
+   gate in **1.7** step 2 before committing or pushing.
+
+2. **Disk cleanup** — run immediately after the opening git sync:
 
    ```bash
    source /Users/bennyskov/Projects/HAP/.venv/bin/activate
@@ -52,7 +60,7 @@ None of them, individually or combined, cover "is there uncommitted or unpushed 
    report the partial failure, do not retry deletion automatically, and continue
    independent read-only checks.
 
-2. **Daily backup** — invoke [hap-daily-backup](../hap-daily-backup/SKILL.md)
+3. **Daily backup** — invoke [hap-daily-backup](../hap-daily-backup/SKILL.md)
    immediately after disk cleanup and before the remaining checks. It first
    requests a manual Time Machine backup, then copies new/touched iCloud
    `PRIVAT` files to `/Volumes/backup shared/PRIVAT`, and always generates
@@ -60,7 +68,7 @@ None of them, individually or combined, cover "is there uncommitted or unpushed 
    Report its per-section status; a queued/running backup is not completed.
    Continue independent checks after errors, without retrying backup actions.
 
-3. **Git status sweep** — for each repo in **1.1**:
+4. **Git status sweep** — for each repo in **1.1**:
 
    ```bash
    cd /Users/bennyskov/Projects/<REPO> && git status --short --branch --untracked-files=all
@@ -71,13 +79,13 @@ None of them, individually or combined, cover "is there uncommitted or unpushed 
    Git-visible. List the two generated reports separately; their visibility
    alone must not block sync.
 
-4. **Standard drift check** — run `hap-copilot-standard-check` against HAP. If HAP's shared/templated files changed since the last propagate, also run it against BUD and STRM to see whether they've drifted out of sync. Also run `python3 -B src/architecture_refs.py` to confirm the architecture page still matches the skill steps (see `hap-architecture` 1.3 step 5).
-5. **Runtime check** — run `hap-maintenance check` (read-only: `hermes status`, venv activation, API connectivity). Do not run the `update` flow in the daily tier.
-6. **Daily git sync** — for each repo in **1.1**, follow **1.3.3** to commit
-   eligible changes and push any pending local commits. Each new commit must
-   identify `hap-daily-routine` in its message. Report blocked repos and
-   continue with the other repos; never automatically propagate standards.
-7. **Workspace status dashboard** — always regenerate the HTML dashboard as the last check, so it reflects the current state after the git sync:
+5. **Standard drift check** — run `hap-copilot-standard-check` against HAP. If HAP's shared/templated files changed since the last propagate, also run it against BUD and STRM to see whether they've drifted out of sync. Also run `python3 -B src/architecture_refs.py` to confirm the architecture page still matches the skill steps (see `hap-architecture` 1.3 step 5).
+6. **Runtime check** — run `hap-maintenance check` (read-only: `hermes status`, venv activation, API connectivity). Do not run the `update` flow in the daily tier.
+7. **Daily git sync** — if eligible changes or new local commits appeared
+   after the opening pass, follow **1.3.3** again for the affected repos.
+   Report any blockers and continue with the other repos; never automatically
+   propagate standards.
+8. **Workspace status dashboard** — always regenerate the HTML dashboard as the last check, so it reflects the current state after the git sync:
 
    ```bash
    source /Users/bennyskov/Projects/HAP/.venv/bin/activate
@@ -90,10 +98,35 @@ None of them, individually or combined, cover "is there uncommitted or unpushed 
    This writes `www/status-report.html` (generated; never commit it; see
    `hap-maintenance` section 1.6.4). Do not skip this step, even when the other
    checks find nothing. If the script fails, report the failure as a finding.
-8. **Report** — a short pass/fail summary per repo and per check, including
+9. **Report** — a short pass/fail summary per repo and per check, including
    commits and pushes, cleanup and backup results, both dashboard paths and
    their per-section OK/WARN/ERROR summaries. Both reports are linked from the
    home page `www/index.html`.
+10. **Email the daily report** — at the end of the scheduled run, even
+    when individual checks fail, run
+    [daily_report_email.py](../../../src/daily_report_email.py) once with the
+    HAP venv interpreter. Pass a JSON object on stdin containing exactly the
+    keys `hap`, `bud`, `strm` (Git sync results), `cleanup`, `backup`,
+    `standard`, `runtime`, `dashboard`, and `applications`. Each value must
+    be `OK`, `WARN`, `ERROR`, `BLOCKED`, or `SKIPPED`, based on actual
+    results. Mark unrun checks `SKIPPED`; never assume success.
+    Pipe that JSON to `PATH="$HOME/.local/bin:/opt/homebrew/bin:$PATH" .venv/bin/python -B src/daily_report_email.py`
+    from the HAP repository.
+    The helper sends an HTML table with a plain-text alternative to the
+    configured default Himalaya mailbox itself. Use the columns **Step IDs**,
+    **Function name**, **Red**, **Yellow**, **Green**, and **Status explanation**.
+    Reference the daily-tier step numbers and put a colored bullet in exactly
+    one status column: red for `ERROR` or `BLOCKED`, yellow for `WARN` or
+    `SKIPPED`, green for `OK`. Put the status text in the explanation so it is
+    readable without color. End both versions with the workspace dashboard link.
+    By default this is a local file URL for the HAP Mac;
+    mail clients may block local links. If the dashboard is already hosted
+    privately, export its full HTTP(S) address as `HAP_REPORT_URL` in the
+    installed Hermes launcher. Do not include credentials or query strings in
+    the URL, or publish the dashboard just to make the email link work.
+    Do not include raw
+    output, full dashboards, private file names, or credentials. If sending
+    fails, retain the local summary and report the failure without retrying.
 
 ### **1.3.2 Periodic tier (heavier, run weekly or before a significant work session)**
 
@@ -102,11 +135,11 @@ None of them, individually or combined, cover "is there uncommitted or unpushed 
 3. **Periodic git sync** — if periodic actions produced new changes or local commits, sync the affected
    repos using the same safety checks and commit attribution in **1.3.3**.
 4. **Git status recheck** — re-run the daily tier's git status sweep to confirm each repo is up to date with its remote and report any intentionally unstaged dashboards separately.
-5. **Dashboard refresh** — regenerate the workspace status dashboard (daily tier step 7) so it shows the state after the periodic actions. Refresh the backup dashboard with `hap-daily-backup`'s status-only mode if a current Time Machine snapshot is needed; do not start a second backup pass.
+5. **Dashboard refresh** — regenerate the workspace status dashboard (daily tier step 8) so it shows the state after the periodic actions. Refresh the backup dashboard with `hap-daily-backup`'s status-only mode if a current Time Machine snapshot is needed; do not start a second backup pass.
 
 ### **1.3.3 Safe git sync**
 
-Apply these steps separately to HAP, BUD, and STRM:
+Apply these steps separately to every project repo covered by **1.1**:
 
 1. **Preflight** — check the branch, status, staged and unstaged changes, untracked paths, and
    upstream. If there is no upstream, the branch is detached, or the remote is
@@ -179,8 +212,74 @@ Return a short routine report:
 - Disk cleanup result (eligible/deleted files, allocated MiB, skipped entries, errors).
 - Backup result and path to `www/status_report_backup.html`, including Time Machine's request/current state and file-copy counts.
 - Per-repo git status (clean / dirty / ahead / behind / no remote).
-- Per-repo commit identifier, push result, and blocked or skipped sync reason.
+- Per-repo commit identifier, push result, and blocked or skipped sync reason
+  for the opening pass and any later sync.
 - Standard drift findings, if any, and whether they were propagated.
 - Runtime/software check results, if the periodic tier ran.
 - Path to the regenerated HTML status dashboard (`www/status-report.html`) and its per-section summary.
 - Any blocked or deferred step (auth-gated upgrade, missing remote, secret-scanning block) and what it needs next.
+
+## **1.7 Hermes schedule**
+
+1. **Schedule the daily tier at 05:00** — use Hermes cron on the HAP
+   Mac. The job `HAP daily routine` runs **1.3.1** only, from the HAP
+   repository, by executing [daily_routine.py](../../../src/daily_routine.py)
+   directly with `--no-agent`. Do not prompt a model to simulate the steps.
+   Use `Europe/Copenhagen`, local cron delivery, and no late catch-up.
+   Keep the default Himalaya account configured for the final status email.
+   Install the versioned launcher as a real file inside Hermes' scripts
+   directory (not a symlink). From HAP:
+
+   ```bash
+   mkdir -p "$HOME/.hermes/scripts"
+   install -m 700 scripts/hap-daily-cron.sh "$HOME/.hermes/scripts/hap-daily-cron.sh"
+   hermes cron list
+   ```
+
+   Edit the existing job in place; use `create` only if there is no daily job.
+
+   ```bash
+   hermes cron edit <job-id> --script hap-daily-cron.sh --no-agent \
+     --prompt '' --unpin --provider '' --clear-skills
+   hermes cron create '0 5 * * *' --script hap-daily-cron.sh --no-agent \
+     --name 'HAP daily routine' --workdir "$HOME/Projects/HAP" \
+     --timezone Europe/Copenhagen --catch-up off --deliver local
+   ```
+
+   The script uses the HAP venv. The automated standard check covers
+   architecture references, baseline and legacy prompt paths, and the
+   shared/templated instruction files. Use the full standard-check skill
+   for a qualitative review. The backup step has a 50-minute budget to
+   leave time for the final checks and email within Hermes' default
+   one-hour script timeout. Check that the Mac and gateway are available
+   at 05:00 and that catch-up is off.
+
+2. **Review Git before unattended sync** — the scheduled run checks every
+   repo in **1.1**, but does not stage or publish unreviewed work. In the
+   target repo, review **all** pending commits, staged changes, and local
+   candidates under **1.3.3**. Stage only the individually reviewed paths
+   and recheck the staged diff. Verify there are no other uncommitted
+   changes except HAP's unstaged or untracked dashboards. Only then record
+   the exact reviewed HEAD and index tree for the next opening sync:
+
+   ```bash
+   git config --local hap.dailyApproved "$(git rev-parse HEAD):$(git write-tree)"
+   ```
+
+   A changed HEAD or index requires a new review. The runner checks the
+   configured fetch and push destinations, refuses behind or diverged
+   branches and staged or outgoing dashboards, and pushes only the checked
+   commit to the configured branch. A clean, aligned repo needs no approval.
+   If blocked, the runner leaves it local, reports why, and continues the
+   other checks. To revoke a pending approval, run
+   `git config --local --unset hap.dailyApproved`.
+
+3. **Verify a real cron run** — verify the job and next fire time with
+   `hermes cron list` and the scheduler with `hermes cron status`. For an
+   explicitly requested live test, check that there is no active run, then
+   use `hermes cron run <job-id>` once. Check the new row in
+   `hermes cron runs <job-id>`, its script output, both dashboard timestamps,
+   and the report's receipt in the configured mailbox. A scheduled job, an
+   accepted Time Machine request, and a successful mail send are not proof
+   of run completion, backup completion, or inbox delivery, respectively.
+   Do not retry destructive steps or send a duplicate email automatically.

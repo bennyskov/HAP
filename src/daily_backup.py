@@ -32,6 +32,7 @@ DEFAULT_OUTPUT = REPO_ROOT / "www" / "status_report_backup.html"
 ARCHIVE_VOLUME = Path("/Volumes/Virtuel Machines")
 ARCHIVE_DESTINATION = ARCHIVE_VOLUME / "zip-archive-of-backup-shared"
 ARCHIVE_PATTERN = re.compile(r"backup-shared-\d{8}-\d{6}-\d{6}-[a-z0-9_]{8}\.zip")
+ARCHIVE_EXCLUDED_ROOT_DIRS = {".Trashes", ".TemporaryItems", ".DocumentRevisions-V100"}
 ICLOUD_HELPER = REPO_ROOT / "src" / "icloud_eviction.swift"
 
 
@@ -263,6 +264,8 @@ def archive_backup(source: Path, destination: Path, volume: Path) -> Section:
 
                 for directory, directories, files in os.walk(source, followlinks=False, onerror=scan_error):
                     parent = Path(directory)
+                    if parent == source:
+                        directories[:] = [name for name in directories if name not in ARCHIVE_EXCLUDED_ROOT_DIRS]
                     for entry in directories[:]:
                         folder = parent / entry
                         if folder.is_symlink():

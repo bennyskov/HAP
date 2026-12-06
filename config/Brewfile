@@ -31,5 +31,4 @@ cask "obsidian"
 cask "gemini" # MacPaw Gemini 2 duplicate-file cleaner, not Google Gemini.
 cask "claude"
 cask "devtunnel"
-cask "docker-desktop"
 cask "ngrok"

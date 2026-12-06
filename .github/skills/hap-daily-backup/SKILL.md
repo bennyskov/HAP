@@ -63,9 +63,12 @@ python3 -B -m src.daily_backup
    record. Never interpret "request accepted" as "backup completed". The
    generated report is Git-visible but must never be committed.
 4. **Archive the backup shared volume:** create a dated ZIP of everything in
-   `/Volumes/backup shared`, excluding only top-level dot files, at
-   `/Volumes/Virtuel Machines/zip-archive-of-backup-shared/`. Include dot
-   directories and nested dot files. Verify the archive before publishing it;
+   `/Volumes/backup shared` at
+   `/Volumes/Virtuel Machines/zip-archive-of-backup-shared/`. Exclude top-level
+   dot files and the top-level macOS-managed directories `.Trashes`,
+   `.TemporaryItems`, and `.DocumentRevisions-V100`. Keep other dot directories
+   and nested dot entries, even when a nested name matches an exclusion.
+   Do not change permissions on the excluded directories. Verify the archive before publishing it;
    keep only the five newest archives made by this workflow. Never delete older
    archives if creation or verification fails. Preserve symbolic links as
    links without following them. Fail explicitly on special files,

@@ -40,7 +40,7 @@ mode, missing sources/unmounted disks, symlink and placeholder handling,
 atomic-copy failures, changing sources, explicit command errors, and dashboard
 generation after a failed backup. The backup dashboard's default output path and
 the existing workspace dashboard's default title and heading are also covered.
-ZIP tests cover top-level dot-file exclusion, nested hidden entries, empty
+ZIP tests cover top-level dot-file and protected-directory exclusion, nested hidden entries, empty
 folders, old timestamps, five-archive retention, symlink preservation, special
 file failures, unmounted volumes, and command failure reporting.
 The iCloud-only step uses mocked iCloud operations and temporary files to check
@@ -92,3 +92,19 @@ Application audit tests use temporary app bundles and mocked Homebrew and
 catalog responses. They cover registration/version discrepancies, missing
 targets, App Store editions, vendor installers, nested bundle exclusion, and
 an unavailable catalog.
+
+# **5. Daily Report Email Tests**
+
+[test_daily_report_email.py](test_daily_report_email.py) verifies the formatted
+self-addressed MIME message, rejects arbitrary report content, and tests
+transport failure reporting with a mock. It also checks step IDs, the six
+table columns, exact colored-bullet placement, per-status explanations, local and
+hosted dashboard links, and rejection of unsafe link values. No real mail is sent.
+
+# **6. Daily Routine Tests**
+
+[test_daily_routine.py](test_daily_routine.py) verifies the order of the
+scheduled checks and one status-only email after a failed backup, with macOS
+actions mocked. Temporary Git repositories and a local bare remote verify
+approved commit/push, rejection after review becomes stale, and blocking
+generated dashboards in outgoing history.

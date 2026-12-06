@@ -23,7 +23,7 @@ register, and the two pages that visualize it.
   and the requirements register.
 
 Every step on the architecture page carries a reference badge such as
-`1.3.1 step 1 · Disk cleanup`. The same number and step name exist in the
+`1.3.1 step 1 · Opening git sync`. The same number and step name exist in the
 named skill, so a badge can always be followed back to its instruction. Each
 reference is encoded as `data-skill`, `data-section`, `data-step` and
 `data-name` attributes, which [architecture_refs.py](../../../src/architecture_refs.py)
@@ -71,26 +71,28 @@ Skills describe the workflows; the code they run (`scripts/`, `src/`,
    subproject.
 5. **Verify the architecture** — run the reference check in **1.3** step 5.
 6. **Run the daily routine** — run `hap-daily-routine`; it regenerates both
-   status reports linked from the home page.
+   status reports linked from the home page. Restore the direct Hermes cron
+   job as described in `hap-daily-routine` 1.7.
 
 ## **1.5 Requirements register**
 
 User requests, newest last, with where each one is captured:
 
-1. **Disk cleanup** — 2026-11-15: a tight Python disk cleanup, run first in
-   the daily routine (pip/Homebrew caches older than 7 days, other user app
-   caches older than 30 days). Captured in `hap-daily-routine` 1.3.1 step 1
+1. **Disk cleanup** — 2026-11-15: a tight Python disk cleanup, now run
+   immediately after the opening git sync (pip/Homebrew caches older than
+   7 days, other user app caches older than 30 days). Captured in
+   `hap-daily-routine` 1.3.1 step 2
    and `scripts/disk_cleanup.py`.
 2. **Daily backup** — 2026-11-15: a `hap-daily-backup` skill started by the
    daily routine; first force a Time Machine backup, then copy touched files
    from iCloud `PRIVAT` to the external disk `backup shared/PRIVAT`. Captured
-   in `hap-daily-backup` 1.3 steps 1–2 and `hap-daily-routine` 1.3.1 step 2.
+   in `hap-daily-backup` 1.3 steps 1–2 and `hap-daily-routine` 1.3.1 step 3.
 3. **Backup status report** — 2026-11-15: a separate
    `www/status_report_backup.html` showing the backup status. Captured in
    `hap-daily-backup` 1.3 step 3.
 4. **Daily git sync** — 2026-11-15: commit and push any missing update in the
    daily routine, with the commit stating the daily routine made it. Captured
-   in `hap-daily-routine` 1.3.1 step 6 and 1.3.3.
+   in `hap-daily-routine` 1.3.1 steps 1 and 7 and 1.3.3.
 5. **Status home page** — 2026-11-15: a home page linking the status reports.
    Captured in this skill, 1.2 and 1.3 step 4.
 6. **Architecture page** — 2026-11-15: a page showing the HAP architecture and
@@ -102,7 +104,7 @@ User requests, newest last, with where each one is captured:
    `.github/copilot-instructions.md` 1.5.
 8. **Web page directory** — 2026-11-15: move the home page and
    `status-report*` into `www/` and update their links and generator paths.
-   Captured in this skill, 1.7 step 1, and `hap-daily-routine` 1.3.1 step 7.
+   Captured in this skill, 1.7 step 1, and `hap-daily-routine` 1.3.1 step 8.
 9. **Backup report directory** — 2026-11-15: move the backup status report into
    `www/` and update its references. Captured in this skill, 1.7 step 1, and
    `hap-daily-backup` 1.3 step 3.
@@ -116,7 +118,7 @@ User requests, newest last, with where each one is captured:
     and keep reusable workflows in skills. Captured in this skill, 1.8 step 1,
     and `.github/instructions/copilot-standard.instructions.md` 1.4.5.
 13. **Archive backup shared** — 2026-11-16: create dated ZIP archives of the
-    backup shared volume, excluding top-level dot files, and retain the latest
+    backup shared volume with the exclusions in step 28 and retain the latest
     five on Virtuel Machines. Captured in `hap-daily-backup` 1.3 step 4.
 14. **Make PRIVAT files iCloud-only** — 2026-11-16: after the backup, remove
     local downloads of eligible iCloud `PRIVAT` files while retaining cloud and
@@ -154,7 +156,35 @@ User requests, newest last, with where each one is captured:
 23. **Daily application cask audit** — 2026-12-04: include the read-only
     `/Applications` scan and Homebrew cask comparison in the daily workspace
     report. Captured in `hap-default-apps` 1.3 step 7 and
-    `hap-daily-routine` 1.3.1 step 7.
+    `hap-daily-routine` 1.3.1 step 8.
+24. **Opening git sync for all projects** — 2026-12-05: start the daily
+    routine by committing eligible changes and pushing pending local commits
+    for every project covered by the workflow. Captured in `hap-daily-routine`
+    1.3.1 step 1 and 1.3.3.
+25. **Daily routine at 05:00** — 2026-12-05: use Hermes cron to run the
+    HAP daily tier at 05:00 Copenhagen time. Captured in `hap-daily-routine`
+    1.7 step 1.
+26. **Daily report by email** — 2026-12-05: send a formatted status email at
+    the end of the scheduled daily run. Captured in `hap-daily-routine`
+    1.3.1 step 10 and `src/daily_report_email.py`.
+27. **Execute real daily work from Hermes cron** — 2026-12-05: replace the
+    prompt-only run with a direct script and verify a real cron invocation
+    through the local reports and email. Captured in `hap-daily-routine`
+    1.7 steps 1–3 and `src/daily_routine.py`.
+28. **Exclude protected archive directories** — 2026-12-05: omit the top-level
+    `.Trashes`, `.TemporaryItems`, and `.DocumentRevisions-V100` directories
+    from the ZIP without changing their permissions. Captured in
+    `hap-daily-backup` 1.3 step 4.
+29. **Remove Docker Desktop from the defaults** — 2026-12-05: retire the
+    OneCLI/NanoClaw setup and stop restoring Docker Desktop by default.
+    Captured in `hap-default-apps` 1.5 step 1 and `config/Brewfile`.
+30. **Explain and link the emailed checks** — 2026-12-05: give each check a
+    short explanation and end the email with the workspace dashboard URL.
+    Captured in `hap-daily-routine` 1.3.1 step 10.
+31. **Show the emailed checks in a status table** — 2026-12-05: show step
+    IDs, function name, a colored bullet in the matching red/yellow/green
+    column, and a text explanation. Captured in `hap-daily-routine` 1.3.1
+    step 10.
 
 ## **1.6 Guardrails**
 
