@@ -26,10 +26,10 @@ from src.status_report import Section, STATUS_ERROR, STATUS_LABEL, STATUS_OK, ST
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_SOURCE = Path.home() / "Library" / "Mobile Documents" / "com~apple~CloudDocs" / "PRIVAT"
-BACKUP_VOLUME = Path("/Volumes/backup shared")
+BACKUP_VOLUME = Path("/Volumes/Storage 5 TB ( shared with time-machine )")
 DEFAULT_DESTINATION = BACKUP_VOLUME / "PRIVAT"
 DEFAULT_OUTPUT = REPO_ROOT / "www" / "status_report_backup.html"
-ARCHIVE_VOLUME = Path("/Volumes/Virtuel Machines")
+ARCHIVE_VOLUME = Path("/Volumes/Virtuel Machines & Photos ( 1 TB - SSD )")
 ARCHIVE_DESTINATION = ARCHIVE_VOLUME / "zip-archive-of-backup-shared"
 ARCHIVE_PATTERN = re.compile(r"backup-shared-\d{8}-\d{6}-\d{6}-[a-z0-9_]{8}\.zip")
 ARCHIVE_EXCLUDED_ROOT_DIRS = {".Trashes", ".TemporaryItems", ".DocumentRevisions-V100"}

@@ -81,8 +81,9 @@ None of them, individually or combined, cover "is there uncommitted or unpushed 
 3. **Daily backup** — invoke [hap-daily-backup](../hap-daily-backup/SKILL.md)
    immediately after disk cleanup and before the remaining checks. It first
    requests a manual Time Machine backup, then copies new/touched iCloud
-   `PRIVAT` files to `/Volumes/backup shared/PRIVAT`, and always generates
-   `www/status_report_backup.html` when the backup steps fail or succeed.
+   `PRIVAT` files to the mounted external destination defined by that skill,
+   and always generates `www/status_report_backup.html` when the backup steps
+   fail or succeed.
    Report its per-section status; a queued/running backup is not completed.
    Continue independent checks after errors, without retrying backup actions.
 

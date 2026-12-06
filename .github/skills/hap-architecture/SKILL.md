@@ -189,6 +189,10 @@ User requests, newest last, with where each one is captured:
     clear verified user caches once regardless of age, then keep the
     age-limited daily cleanup immediately before backup. Captured in
     `hap-daily-routine` 1.3.1 step 2 and `scripts/disk_cleanup.py`.
+33. **Use the current backup volume names** — 2026-12-06: use the renamed
+    mounted disks for the existing `PRIVAT` mirror and ZIP archive folder.
+    Captured in `hap-daily-backup` 1.2 and 1.3 steps 2 and 4, and
+    `src/daily_backup.py`. This updates the volume paths in items 2 and 13.
 
 ## **1.6 Guardrails**
 

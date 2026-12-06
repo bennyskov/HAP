@@ -179,8 +179,8 @@
         <h3>External systems</h3>
         <ul>
           <li><code>~/Library/Caches</code> (cleanup)</li>
-          <li>Time Machine &rarr; <code>/Volumes/backup</code></li>
-          <li>iCloud <code>PRIVAT</code> &rarr; <code>/Volumes/backup shared/PRIVAT</code></li>
+          <li>Time Machine &rarr; configured Time Machine destination</li>
+          <li>iCloud <code>PRIVAT</code> &rarr; <code>/Volumes/Storage 5 TB ( shared with time-machine )/PRIVAT</code></li>
           <li>GitHub: HAP, BUD, STRM</li>
           <li>Hermes, Ollama, Homebrew</li>
         </ul>
@@ -233,7 +233,7 @@
           </a>
           <a class="node" href="../.github/skills/hap-daily-backup/SKILL.md" data-skill="hap-daily-backup" data-section="1.3" data-step="2" data-name="Copy new/touched iCloud files">
             <span class="ref">1.3 step 2 · Copy new/touched iCloud files</span><span class="skill">hap-daily-backup</span>
-            <span class="desc">iCloud <code>PRIVAT</code> &rarr; <code>backup shared/PRIVAT</code>, never deletes.</span>
+            <span class="desc">Mirror iCloud <code>PRIVAT</code> to the external storage volume without deleting destination-only files.</span>
           </a>
           <a class="node" href="../.github/skills/hap-daily-backup/SKILL.md" data-skill="hap-daily-backup" data-section="1.3" data-step="3" data-name="Generate the backup dashboard">
             <span class="ref">1.3 step 3 · Generate the backup dashboard</span><span class="skill">hap-daily-backup</span>
@@ -241,7 +241,7 @@
           </a>
           <a class="node" href="../.github/skills/hap-daily-backup/SKILL.md" data-skill="hap-daily-backup" data-section="1.3" data-step="4" data-name="Archive the backup shared volume">
             <span class="ref">1.3 step 4 · Archive the backup shared volume</span><span class="skill">hap-daily-backup</span>
-            <span class="desc">Create a dated ZIP on Virtuel Machines, omit the three specified top-level macOS directories, and keep the latest five.</span>
+            <span class="desc">Create a dated ZIP on Virtuel Machines &amp; Photos, omit the three specified top-level macOS directories, and keep the latest five.</span>
           </a>
           <a class="node" href="../.github/skills/hap-daily-backup/SKILL.md" data-skill="hap-daily-backup" data-section="1.3" data-step="5" data-name="Make PRIVAT files iCloud-only">
             <span class="ref">1.3 step 5 · Make PRIVAT files iCloud-only</span><span class="skill">hap-daily-backup</span>
@@ -643,6 +643,10 @@
       <a class="node" href="../.github/skills/hap-architecture/SKILL.md" data-skill="hap-architecture" data-section="1.5" data-step="32" data-name="Reset user caches once and retain daily age limits">
         <span class="ref">1.5 step 32 · Reset user caches once and retain daily age limits</span>
         <span class="desc">&rarr; hap-daily-routine 1.3.1 step 2</span>
+      </a>
+      <a class="node" href="../.github/skills/hap-architecture/SKILL.md" data-skill="hap-architecture" data-section="1.5" data-step="33" data-name="Use the current backup volume names">
+        <span class="ref">1.5 step 33 · Use the current backup volume names</span>
+        <span class="desc">&rarr; hap-daily-backup 1.2 and 1.3 steps 2 and 4</span>
       </a>
     </div>
   </main>

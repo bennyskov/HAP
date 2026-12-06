@@ -17,12 +17,14 @@ cleanup. This skill owns backup logic; the daily routine only invokes it.
 - iCloud source: `~/Library/Mobile Documents/com~apple~CloudDocs/PRIVAT`.
   The requested `iCloud/PRIVATE` is actually named `PRIVAT` on this Mac; do not
   create a new `PRIVATE` directory or silently switch between sources.
-- External destination: `/Volumes/backup shared/PRIVAT`.
-  `/Volumes/backup shared` must already be mounted. Never create a replacement
-  volume directory on the internal disk or fall back to another destination.
+- External destination: `/Volumes/Storage 5 TB ( shared with time-machine )/PRIVAT`.
+  The `Storage 5 TB ( shared with time-machine )` volume must already be mounted.
+  Never create a replacement volume directory on the internal disk or fall back
+  to another destination.
 - Time Machine must already have a destination configured.
-- Archive destination: `/Volumes/Virtuel Machines/zip-archive-of-backup-shared/`.
-  The `Virtuel Machines` volume must already be mounted.
+- Archive destination:
+  `/Volumes/Virtuel Machines & Photos ( 1 TB - SSD )/zip-archive-of-backup-shared/`.
+  The `Virtuel Machines & Photos ( 1 TB - SSD )` volume must already be mounted.
 - Step 5 requires the macOS Swift command-line tools and Foundation.
 
 ## **1.3 Execution**
@@ -63,9 +65,9 @@ python3 -B -m src.daily_backup
    record. Never interpret "request accepted" as "backup completed". The
    generated report is Git-visible but must never be committed.
 4. **Archive the backup shared volume:** create a dated ZIP of everything in
-   `/Volumes/backup shared` at
-   `/Volumes/Virtuel Machines/zip-archive-of-backup-shared/`. Exclude top-level
-   dot files and the top-level macOS-managed directories `.Trashes`,
+   `/Volumes/Storage 5 TB ( shared with time-machine )` at
+   `/Volumes/Virtuel Machines & Photos ( 1 TB - SSD )/zip-archive-of-backup-shared/`.
+   Exclude top-level dot files and the top-level macOS-managed directories `.Trashes`,
    `.TemporaryItems`, and `.DocumentRevisions-V100`. Keep other dot directories
    and nested dot entries, even when a nested name matches an exclusion.
    Do not change permissions on the excluded directories. Verify the archive before publishing it;
