@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from html.parser import HTMLParser
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from src import status_report
 
@@ -54,17 +54,54 @@ class StatusReportPathsTest(unittest.TestCase):
 
     def test_should_allow_an_explicit_output_path(self) -> None:
         sections = [status_report.Section("Test status", status_report.STATUS_OK)]
+        sections[0].add(
+            "Pre-backup maintenance", "No daily result available.",
+            status_report.STATUS_WARN,
+        )
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "nested" / "custom.html"
+            summary = "Upgraded 5 package(s); 1 update deferred."
+            build_sections = Mock(return_value=sections)
+            stdout = io.StringIO()
             with (
-                patch.object(sys, "argv", ["status_report.py", "--output", str(output)]),
-                patch.object(status_report, "build_sections", return_value=sections),
-                contextlib.redirect_stdout(io.StringIO()),
+                patch.object(sys, "argv", [
+                    "status_report.py", "--output", str(output),
+                    "--homebrew-maintenance-status", "WARN",
+                    "--homebrew-maintenance-summary", summary,
+                ]),
+                patch.object(status_report, "build_sections", build_sections),
+                contextlib.redirect_stdout(stdout),
             ):
                 result = status_report.main()
 
             self.assertEqual(result, 0)
             self.assertIn("HAP Workspace Status", output.read_text(encoding="utf-8"))
+            self.assertIn("Pre-backup maintenance: No daily result available.", stdout.getvalue())
+            self.assertNotIn("()", stdout.getvalue())
+            build_sections.assert_called_once_with(
+                output, maintenance_status="WARN", maintenance_summary=summary
+            )
+
+    def test_should_include_pre_backup_maintenance_result_in_homebrew_section(self) -> None:
+        responses = [
+            subprocess.CompletedProcess(["brew"], 0, "Homebrew 5.0.0\n"),
+            subprocess.CompletedProcess(["brew"], 0, ""),
+            subprocess.CompletedProcess(["brew"], 0, ""),
+            subprocess.CompletedProcess(["brew"], 0, "node\n"),
+        ]
+        with patch.object(status_report, "run", side_effect=responses):
+            section = status_report.get_brew_section(
+                "WARN", "Upgraded 5 package(s); 1 update deferred."
+            )
+
+        row = next(row for row in section.rows if row.label == "Pre-backup maintenance")
+        self.assertEqual(row.status, status_report.STATUS_WARN)
+        self.assertEqual(row.value, "Upgraded 5 package(s); 1 update deferred.")
+        rendered = status_report.render_html([section])
+        self.assertIn("Pre-backup maintenance", rendered)
+        self.assertIn("Upgraded 5 package(s); 1 update deferred.", rendered)
+        self.assertNotIn("WARN: </span>", rendered)
+        self.assertNotIn("()", rendered)
 
     def test_should_not_count_its_own_output_as_an_uncommitted_change(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

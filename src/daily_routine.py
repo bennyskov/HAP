@@ -7,6 +7,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 from src import daily_backup, status_report
@@ -20,8 +21,8 @@ APPROVAL_KEY = "hap.dailyApproved"
 
 
 def command(args: list[str], cwd: Path = ROOT, *, data: str | None = None,
-            timeout: int = 20) -> subprocess.CompletedProcess[str]:
-    env = os.environ | {"GIT_TERMINAL_PROMPT": "0", "GCM_INTERACTIVE": "never"}
+            timeout: float = 20, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
+    env = (os.environ if env is None else env) | {"GIT_TERMINAL_PROMPT": "0", "GCM_INTERACTIVE": "never"}
     return subprocess.run(
         args, cwd=cwd, env=env, input=data, stdin=subprocess.DEVNULL if data is None else None,
         capture_output=True, encoding="utf-8", errors="replace", check=True, timeout=timeout,
@@ -150,10 +151,11 @@ def sweep_git(projects: list[Path]) -> None:
 
 
 def run_step(label: str, args: list[str], *, data: str | None = None, timeout: int = 90,
-             reports: bool = False, summary_prefixes: tuple[str, ...] = ()) -> tuple[str, dict[str, str]]:
+             reports: bool = False, summary_prefixes: tuple[str, ...] = (),
+             env: dict[str, str] | None = None) -> tuple[str, dict[str, str]]:
     failure = ""
     try:
-        output = command(args, data=data, timeout=timeout).stdout
+        output = command(args, data=data, timeout=timeout, env=env).stdout
     except subprocess.CalledProcessError as error:
         output = error.stdout or ""
         failure = command_failure(error)
@@ -180,6 +182,74 @@ def run_step(label: str, args: list[str], *, data: str | None = None, timeout: i
         if line.startswith(summary_prefixes):
             print(f"  {line.strip()}")
     return status, sections
+
+
+def maintain_homebrew() -> tuple[str, str]:
+    env = status_report.brew_env()
+    env.update(HOMEBREW_NO_SUDO="1", NONINTERACTIVE="1")
+    deadline = time.monotonic() + 240
+
+    def remaining() -> float:
+        return max(0, deadline - time.monotonic())
+
+    try:
+        installed = json.loads(command(
+            ["brew", "info", "--installed", "--json=v2"], env=env, timeout=min(45, remaining())
+        ).stdout)
+        outdated = json.loads(command(
+            ["brew", "outdated", "--json=v2"], env=env, timeout=min(45, remaining())
+        ).stdout)
+        upgrades = []
+        deferred = 0
+        for kind, option, tap, name_field, full_field in (
+            ("formulae", "--formula", "homebrew/core", "name", "full_name"),
+            ("casks", "--cask", "homebrew/cask", "token", "full_token"),
+        ):
+            by_name = {}
+            for item in installed[kind]:
+                for name in {item[name_field], item[full_field]}:
+                    by_name.setdefault(name, []).append(item)
+            targets = []
+            for item in outdated[kind]:
+                name = item["name"]
+                matches = by_name.get(name, [])
+                if len(matches) != 1 or matches[0]["tap"] != tap or item["pinned"]:
+                    deferred += 1
+                    continue
+                token = matches[0][name_field]
+                if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9@+_.-]*", token):
+                    raise ValueError("invalid package token")
+                targets.append(f"{tap}/{token}")
+            if targets:
+                upgrades.append((option, targets))
+    except (OSError, subprocess.SubprocessError) as error:
+        print(f"Homebrew maintenance: ERROR - inventory {command_failure(error)}")
+        return "ERROR", "Homebrew package inventory failed."
+    except (ValueError, KeyError, TypeError):
+        print("Homebrew maintenance: ERROR - unexpected package inventory")
+        return "ERROR", "Homebrew package inventory was invalid."
+
+    failed = False
+    upgraded = 0
+    for option, targets in upgrades:
+        timeout = int(remaining())
+        if timeout <= 0:
+            print(f"Homebrew maintenance: ERROR - time budget expired before {option} upgrades")
+            failed = True
+            break
+        status, _ = run_step(
+            f"Homebrew {option.removeprefix('--')} upgrades",
+            ["brew", "upgrade", option, *targets], timeout=timeout, env=env,
+        )
+        failed |= status == "ERROR"
+        if status != "ERROR":
+            upgraded += len(targets)
+    result = "ERROR" if failed else "WARN" if deferred else "OK"
+    summary = f"Upgraded {upgraded} package(s); {deferred} pinned, nonofficial, or unidentified update(s) deferred."
+    if not upgrades and not deferred:
+        summary = "No eligible outdated packages were found."
+    print(f"Homebrew maintenance: {result} - {summary}")
+    return result, summary
 
 
 def check_standard(projects: list[Path]) -> str:
@@ -218,7 +288,8 @@ def main() -> int:
     opening = {repo.name.lower(): sync_git(repo, "Opening") for repo in projects}
     cleanup, _ = run_step("Disk cleanup", [*python, "scripts/disk_cleanup.py", "--apply"],
                           timeout=180, summary_prefixes=("APPLY: ",))
-    backup, _ = run_step("Backup", [*python, "-m", "src.daily_backup"], timeout=3000, reports=True,
+    maintenance, maintenance_summary = maintain_homebrew()
+    backup, _ = run_step("Backup", [*python, "-m", "src.daily_backup"], timeout=2700, reports=True,
                          summary_prefixes=(
                              "Backup dashboard written to ",
                              "  Manual start: Request accepted",
@@ -238,11 +309,16 @@ def main() -> int:
         repo.name.lower(): sync_git(repo, "Closing") if opening[repo.name.lower()] == "OK" else "BLOCKED"
         for repo in projects
     }
-    dashboard, sections = run_step("Workspace dashboard", [*python, "src/status_report.py"],
+    dashboard, sections = run_step("Workspace dashboard", [
+        *python, "src/status_report.py",
+        "--homebrew-maintenance-status", maintenance,
+        "--homebrew-maintenance-summary", maintenance_summary,
+    ],
                                    timeout=150, reports=True, summary_prefixes=("Status report written to ",))
     summary = {
         **{name: closing.get(name, "SKIPPED") for name in ("hap", "bud", "strm")},
         "cleanup": cleanup,
+        "maintenance": maintenance,
         "backup": backup,
         "standard": standard,
         "runtime": endpoint if endpoint != "OK" else status_report.STATUS_LABEL[hermes.status],

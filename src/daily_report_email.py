@@ -22,6 +22,7 @@ CHECKS = {
     "bud": (GIT_STEPS, "BUD Git sync"),
     "strm": (GIT_STEPS, "STRM Git sync"),
     "cleanup": ("1.3.1 step 2", "Disk cleanup"),
+    "maintenance": ("hap-maintenance 1.6.5 step 1", "Homebrew maintenance"),
     "backup": ("1.3.1 step 3", "Backup"),
     "standard": ("1.3.1 step 5", "Standard drift"),
     "runtime": ("1.3.1 step 6", "Runtime"),
@@ -44,6 +45,11 @@ DETAILS = {
     "cleanup": {
         "OK": "The eligible user cache cleanup finished without errors.",
         "ERROR": "Cache cleanup did not finish cleanly; some files may have been left untouched.",
+    },
+    "maintenance": {
+        "OK": "No eligible Homebrew updates were pending or their upgrade commands succeeded.",
+        "WARN": "Pinned, nonofficial, or unidentified updates were deferred.",
+        "ERROR": "Homebrew inventory or an upgrade failed; check the local cron summary.",
     },
     "backup": {
         "OK": "The backup checks passed.",

@@ -57,6 +57,12 @@ arguments; do not maintain a second list.
    this permits Homebrew's requested force behavior when installation is needed.
    Do not apply force to other applications or replace an existing application
    merely because it was installed outside Homebrew.
+
+   Keep both Password Manager packages in the Brewfile: the `bitwarden` desktop
+   cask and the `bitwarden-cli` formula, which provides `bw`. Neither provides
+   `bws`. Install the Secrets Manager CLI separately using
+   [hap-bitwarden-secrets](../hap-bitwarden-secrets/SKILL.md) 1.3 step 2;
+   do not add `bws` to the Brewfile.
 3. **Check installed applications** - enumerate the entries without installing:
 
    ```bash
@@ -129,8 +135,8 @@ installs Homebrew first when needed. it is an on-demand setup workflow; only the
 Checking the application bundle does not verify app
 licensing, sign-in or successful launch.
 
-## **1.5 Default app exclusions**
+## **1.5 Retired applications**
 
-1. **Leave Docker Desktop out of the default setup** — do not include the
-   `docker-desktop` cask in the Brewfile or reinstall it as part of restoring
-   HAP. Docker Desktop may still be installed on demand for separate projects.
+1. **Keep retired apps out of the default setup** — when an application is
+   retired, remove its entry from the Brewfile and remove obsolete maintenance
+   tasks and guidance that would reinstall or upgrade it.

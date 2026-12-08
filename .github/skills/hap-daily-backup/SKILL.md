@@ -7,8 +7,9 @@ description: Back up iCloud PRIVAT, archive the backup volume, and safely make e
 
 ## **1.1 Purpose**
 
-Run the daily backup before the daily routine's checks, immediately after disk
-cleanup. This skill owns backup logic; the daily routine only invokes it.
+Run the daily backup after disk cleanup and Homebrew maintenance but before
+the remaining daily checks. This skill owns backup logic; the daily routine
+only invokes it.
 
 ## **1.2 Paths and prerequisites**
 

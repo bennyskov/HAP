@@ -40,10 +40,11 @@ class DailyReportEmailTest(unittest.TestCase):
         self.assertEqual(headers, ["Step IDs", "Function name", "Red", "Yellow", "Green", "Status explanation"])
 
         rows = re.findall(r"<tr><td\b.*?</tr>", html)
-        self.assertEqual(len(rows), 9)
+        self.assertEqual(len(rows), 10)
         expected = {
             "HAP Git sync": ("1.3.1 steps 1 and 7", 0, "BLOCKED"),
             "Disk cleanup": ("1.3.1 step 2", 2, "OK"),
+            "Homebrew maintenance": ("hap-maintenance 1.6.5 step 1", 2, "OK"),
             "Backup": ("1.3.1 step 3", 0, "ERROR"),
             "Standard drift": ("1.3.1 step 5", 1, "WARN"),
             "Application cask audit": ("1.3.1 step 8", 1, "SKIPPED"),

@@ -195,11 +195,24 @@ def get_disk_section() -> Section:
 # ----------------------------------------------------------------------------
 # Homebrew status
 # ----------------------------------------------------------------------------
-def get_brew_section() -> Section:
+def get_brew_section(
+    maintenance_status: str | None = None, maintenance_summary: str | None = None
+) -> Section:
     section = Section("Homebrew", STATUS_OK)
+
+    def add_maintenance_result() -> None:
+        if maintenance_status is not None and maintenance_summary is not None:
+            status = {
+                "OK": STATUS_OK,
+                "WARN": STATUS_WARN,
+                "ERROR": STATUS_ERROR,
+            }[maintenance_status]
+            section.add("Pre-backup maintenance", maintenance_summary, status)
+
     if not shutil.which("brew"):
         section.status = STATUS_ERROR
         section.note = "brew not found on PATH."
+        add_maintenance_result()
         return section
 
     env = brew_env()
@@ -224,6 +237,7 @@ def get_brew_section() -> Section:
             section.add("Outdated packages", "0 — up to date")
     else:
         section.add("Outdated packages", "check failed", STATUS_WARN, "brew outdated failed")
+    add_maintenance_result()
     return section
 
 
@@ -539,7 +553,7 @@ def render_row(row: Row) -> str:
     label = f"{icon} {row.label}" if icon else row.label
     reason = (
         f"<span class='reason'>{STATUS_LABEL[row.status]}: {html.escape(row.reason)}</span>"
-        if row.status != STATUS_OK else ""
+        if row.status != STATUS_OK and row.reason else ""
     )
     return (
         f"<tr class='{row.status}'><td class='label'>{html.escape(label)}</td>"
@@ -565,7 +579,8 @@ def problems(sections: list[Section]) -> list[tuple[str, str]]:
     for s in sections:
         for r in s.rows:
             if r.status != STATUS_OK:
-                found.append((r.status, f"{s.title} → {r.label}: {r.value} ({r.reason})"))
+                reason = f" ({r.reason})" if r.reason else ""
+                found.append((r.status, f"{s.title} → {r.label}: {r.value}{reason}"))
         if s.note and s.status != STATUS_OK:
             found.append((s.status, f"{s.title}: {s.note}"))
     return sorted(found, key=lambda p: 0 if p[0] == STATUS_ERROR else 1)
@@ -605,11 +620,14 @@ def render_html(
 </html>"""
 
 
-def build_sections(output_path: Path = DEFAULT_OUTPUT) -> list[Section]:
+def build_sections(
+    output_path: Path = DEFAULT_OUTPUT, *, maintenance_status: str | None = None,
+    maintenance_summary: str | None = None,
+) -> list[Section]:
     return [
         get_os_section(),
         get_disk_section(),
-        get_brew_section(),
+        get_brew_section(maintenance_status, maintenance_summary),
         get_applications_section(),
         get_python_section(),
         get_hermes_section(),
@@ -620,9 +638,18 @@ def build_sections(output_path: Path = DEFAULT_OUTPUT) -> list[Section]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT, help="HTML output path")
+    parser.add_argument("--homebrew-maintenance-status", choices=("OK", "WARN", "ERROR"))
+    parser.add_argument("--homebrew-maintenance-summary", help="Short result from the pre-backup Homebrew pass")
     args = parser.parse_args()
+    if (args.homebrew_maintenance_status is None) != (args.homebrew_maintenance_summary is None):
+        parser.error("Homebrew maintenance status and summary must be provided together")
+    if args.homebrew_maintenance_summary is not None and len(args.homebrew_maintenance_summary) > 240:
+        parser.error("Homebrew maintenance summary must be at most 240 characters")
 
-    sections = build_sections(args.output)
+    sections = build_sections(
+        args.output, maintenance_status=args.homebrew_maintenance_status,
+        maintenance_summary=args.homebrew_maintenance_summary,
+    )
     output_html = render_html(sections)
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -634,7 +661,8 @@ def main() -> int:
         print(f"  [{STATUS_LABEL[section.status]:>5}] {section.title}")
         for row in section.rows:
             if row.status != STATUS_OK:
-                print(f"          -> {row.label}: {row.value} ({row.reason})")
+                reason = f" ({row.reason})" if row.reason else ""
+                print(f"          -> {row.label}: {row.value}{reason}")
     return 0 if overall != STATUS_ERROR else 1
 
 

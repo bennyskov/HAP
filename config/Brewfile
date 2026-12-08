@@ -5,6 +5,7 @@ tap "steipete/tap"
 
 # Command-line tools (formulae)
 brew "azure-cli"
+brew "bitwarden-cli" # Password Manager CLI (bw), not Secrets Manager (bws).
 brew "coreutils"
 brew "ffmpeg"
 brew "fnm"

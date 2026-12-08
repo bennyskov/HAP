@@ -175,8 +175,8 @@ User requests, newest last, with where each one is captured:
     `.Trashes`, `.TemporaryItems`, and `.DocumentRevisions-V100` directories
     from the ZIP without changing their permissions. Captured in
     `hap-daily-backup` 1.3 step 4.
-29. **Remove Docker Desktop from the defaults** — 2026-12-05: retire the
-    OneCLI/NanoClaw setup and stop restoring Docker Desktop by default.
+29. **Retire the OneCLI/NanoClaw setup** — 2026-12-05: retire this setup and
+    leave its retired applications out of the defaults.
     Captured in `hap-default-apps` 1.5 step 1 and `config/Brewfile`.
 30. **Explain and link the emailed checks** — 2026-12-05: give each check a
     short explanation and end the email with the workspace dashboard URL.
@@ -187,12 +187,42 @@ User requests, newest last, with where each one is captured:
     step 10.
 32. **Reset user caches once and retain daily age limits** — 2026-12-06:
     clear verified user caches once regardless of age, then keep the
-    age-limited daily cleanup immediately before backup. Captured in
+    age-limited daily cleanup before backup. Captured in
     `hap-daily-routine` 1.3.1 step 2 and `scripts/disk_cleanup.py`.
 33. **Use the current backup volume names** — 2026-12-06: use the renamed
     mounted disks for the existing `PRIVAT` mirror and ZIP archive folder.
     Captured in `hap-daily-backup` 1.2 and 1.3 steps 2 and 4, and
     `src/daily_backup.py`. This updates the volume paths in items 2 and 13.
+34. **Remove retired application guidance** — 2026-12-06: remove the retired
+    application from macOS and remove its setup and maintenance references
+    from the active workspace. Captured in `hap-default-apps` 1.5 step 1.
+35. **Run Homebrew maintenance before backup** — 2026-12-06: upgrade eligible
+    installed Homebrew packages after disk cleanup and before the daily backup.
+    Captured in `hap-maintenance` 1.6.5 step 1 and `hap-daily-routine`
+    1.3.1 step 3.
+36. **Report pre-backup maintenance** — 2026-12-06: include the maintenance
+    status and concise result in the runtime overview, workspace dashboard,
+    and daily email. Captured in `hap-daily-routine` 1.3.1 steps 8–10,
+    `hap-maintenance` 1.6.5 step 1, and `src/daily_report_email.py`.
+37. **Set up Bitwarden Secrets Manager access** — 2026-12-06: provide an
+    interactive API setup and a non-disclosing test-secret read for macOS
+    account `bennyskov`; the current test organization uses the EU region.
+    Captured in `hap-bitwarden-secrets` 1.3 steps 1–7.
+38. **Include Bitwarden Password Manager tools in Homebrew setup** — 2026-12-08:
+    keep the `bitwarden` desktop cask and `bitwarden-cli` formula in the
+    default setup. Install `bws` separately. Captured in `hap-default-apps`
+    1.3 step 2 and `config/Brewfile`.
+39. **Update the Bitwarden read-test marker** — 2026-12-08: use the revised
+    public marker for the disposable secret and require an exact match
+    without printing the returned value. Captured in `hap-bitwarden-secrets`
+    1.3 steps 3 and 6.
+40. **Reuse the Bitwarden read-test profile** — 2026-12-08: save the approved
+    test UUIDs and cloud region outside Git so an explicit repeat test needs
+    no re-entry. Captured in `hap-bitwarden-secrets` 1.2 and 1.3 steps 3 and 6.
+41. **Use standard Bitwarden test exports** — 2026-12-08: use the same local
+    export convention as other HAP keys for the test IDs and cloud URL, keep
+    the token in Keychain, and run the check from `scripts/` rather than
+    inline in the skill. Captured in `hap-bitwarden-secrets` 1.3 steps 3, 5–7.
 
 ## **1.6 Guardrails**
 

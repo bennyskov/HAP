@@ -48,7 +48,7 @@ Every invocation mode ends by (re)generating the HTML status dashboard (section 
 ### **1.6.1 BASE: System and Runtime Maintenance**
 - **Update Tooling**:
   - `brew update && brew upgrade`
-  - If a cask upgrade requires administrator authentication, follow section 1.8.3. Continue independent maintenance steps and report the blocked upgrade as pending.
+  - If a cask upgrade requires administrator authentication that is unavailable, leave the upgrade pending, report it, and continue independent steps.
   - `hermes update`
 - **Clear Caches**:
   - Clear stale Python bytecode, especially after updates, to prevent import errors.
@@ -91,6 +91,17 @@ Every invocation mode ends by (re)generating the HTML status dashboard (section 
 - Report the output path and the per-section OK/WARN/ERROR summary the script prints. Each non-OK row is marked in the HTML (and listed in the "What is causing WARN / ERROR" box at the top) with the reason, so name the exact row when reporting. Do not treat a WARN/ERROR section as something to silently fix — surface it like any other maintenance finding.
 - This script is read-only by design (it disables Homebrew's own auto-update network call); do not add update/write actions to it from this flow.
 
+### **1.6.5 Pre-backup maintenance**
+
+1. **Homebrew maintenance** — the daily runner upgrades already-installed,
+   outdated, unpinned packages from the official Homebrew formula and cask
+   catalogs before backup. Use the available Homebrew catalog without
+   auto-updating taps, running as root, or invoking sudo. Report deferred
+   updates and failures; continue the backup independently. The final daily
+   dashboard and email report the maintenance result and remaining upgrades.
+   Keep the full catalog refresh, Hermes updates and gateway restarts, and
+   Ollama model updates in the periodic maintenance flow.
+
 ## **1.7 Safety Rules**
 - Never print secret values in logs or docs.
 - Use read-only endpoint checks for API validation.
@@ -130,25 +141,6 @@ sleep 2
 hermes gateway start
 hermes status --full | awk '/◆ Gateway Service/{show=1; next} /◆ Scheduled Jobs/{show=0} show'
 ```
-
-### **1.8.3 Docker Desktop upgrade requires administrator authentication**
-**Cause:** Homebrew needs administrator permission to replace Docker Desktop's privileged helpers, but the agent command runner cannot securely prompt for a sudo password.
-
-**Interactive task:** In VS Code, launch the existing `HAP: Upgrade Docker Desktop` task from `.vscode/tasks.json` using the task-running tool. It opens and focuses a visible terminal, activates the project venv, requests sudo authentication, upgrades Docker, and checks for a remaining update. Tell the user to enter their Mac login password at that terminal's `Password:` prompt. Use the task-output tool to check completion, then independently verify the installed cask state. Do not launch a second copy while the task is awaiting input.
-
-**Fallback:** Only if an interactive task tool is unavailable, tell the user to run this in their own interactive VS Code terminal or macOS Terminal:
-```bash
-source /Users/bennyskov/Projects/HAP/.venv/bin/activate
-sudo -v && brew upgrade --cask docker-desktop
-brew outdated --cask docker-desktop
-```
-
-- Enter the Mac login password only at the terminal's sudo prompt, never in chat. Password characters are not displayed.
-- The upgrade starts immediately after authentication. Sudo authorization is temporary and may be terminal-specific; do not assume authentication in the user's terminal authorizes the agent command runner.
-- Let sudo handle its own password timeout and retry policy. If authentication times out or the user cancels, report the upgrade as pending rather than retrying automatically.
-- Do not create passwordless sudo rules, run Homebrew itself with sudo, or collect passwords using chat, scripts, or command arguments.
-- Do not repeatedly retry an upgrade blocked on authentication. Keep it pending until successful completion is verified.
-- After the user completes the command, verify with `brew outdated --cask docker-desktop`. An empty result with a successful exit status means no newer cask version is pending; command failure does not count as verification.
 
 ## **1.9 Outputs**
 - Command summary.

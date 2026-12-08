@@ -87,6 +87,8 @@ default and explicit output paths, the home and architecture page links, and
 Git ignore behavior for web content and other paths. System status collection
 is mocked; explicit-output testing uses a temporary directory, and the Git
 ignore test uses hypothetical paths without modifying the real reports.
+The Homebrew section's daily maintenance status and summary are rendered and
+the status-report CLI passes them through to the section builder.
 An isolated temporary Git repository verifies the generated report does not
 count its own output as a change while unrelated edits remain visible.
 Application audit tests use temporary app bundles and mocked Homebrew and
@@ -105,7 +107,23 @@ hosted dashboard links, and rejection of unsafe link values. No real mail is sen
 # **6. Daily Routine Tests**
 
 [test_daily_routine.py](test_daily_routine.py) verifies the order of the
-scheduled checks and one status-only email after a failed backup, with macOS
-actions mocked. Temporary Git repositories and a local bare remote verify
+scheduled checks and one status-only email after upgrade and backup failures,
+with macOS actions mocked. It checks that only official outdated packages are
+targeted, without sudo, and that an upgrade failure does not block the backup.
+Temporary Git repositories and a local bare remote verify
 approved commit/push, rejection after review becomes stale, and blocking
 generated dashboards in outgoing history.
+
+# **7. Bitwarden Read Test**
+
+[test_bitwarden_read_test.py](test_bitwarden_read_test.py) uses mock Keychain
+and Bitwarden responses to verify the local exports select one read and that
+unrelated keys are not forwarded. It also verifies invalid exports stop
+before Keychain access and a marker mismatch does not reveal the value.
+
+# **8. Bitwarden Production Read**
+
+[test_bitwarden_read_prod.py](test_bitwarden_read_prod.py) mocks Keychain and
+Secrets Manager boundaries to verify the configured production IDs are used,
+the token is passed via the CLI-supported environment variable, and
+production key/value data never appears in output.

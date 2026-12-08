@@ -94,10 +94,30 @@ class DailyRoutineTest(unittest.TestCase):
         steps = []
         sent = []
 
-        def run(args: list[str], *, data: str | None = None, timeout: int = 20):
+        def run(args: list[str], *, data: str | None = None, timeout: float = 20, env=None):
             if args[0] == "curl":
                 steps.append("Ollama")
                 return subprocess.CompletedProcess(args, 0, "", "")
+            if args[0] == "brew":
+                steps.append(f"brew {args[1]}")
+                self.assertEqual(env["HOMEBREW_NO_SUDO"], "1")
+                self.assertEqual(env["HOMEBREW_NO_AUTO_UPDATE"], "1")
+                if args[1] == "info":
+                    payload = {"formulae": [
+                        {"name": "node", "full_name": "node", "tap": "homebrew/core"},
+                        {"name": "external", "full_name": "other/tools/external", "tap": "other/tools"},
+                    ], "casks": [{"token": "claude", "full_token": "claude", "tap": "homebrew/cask"}]}
+                elif args[1] == "outdated":
+                    payload = {"formulae": [
+                        {"name": "node", "pinned": False}, {"name": "other/tools/external", "pinned": False},
+                    ], "casks": [{"name": "claude", "pinned": False}]}
+                elif args[2] == "--formula":
+                    self.assertEqual(args[3:], ["homebrew/core/node"])
+                    raise subprocess.CalledProcessError(1, args)
+                else:
+                    self.assertEqual(args[3:], ["homebrew/cask/claude"])
+                    payload = {}
+                return subprocess.CompletedProcess(args, 0, json.dumps(payload), "")
             step = args[3] if args[2] == "-m" else args[2]
             steps.append(step)
             output = ""
@@ -109,6 +129,9 @@ class DailyRoutineTest(unittest.TestCase):
             if step == "scripts/disk_cleanup.py":
                 self.assertIn("--apply", args)
             if step == "src/status_report.py":
+                self.assertIn("--homebrew-maintenance-status", args)
+                self.assertIn("ERROR", args)
+                self.assertIn("--homebrew-maintenance-summary", args)
                 output = "  [ WARN] macOS Applications\n"
             if step == "src.daily_report_email":
                 sent.append(json.loads(data))
@@ -133,12 +156,14 @@ class DailyRoutineTest(unittest.TestCase):
             self.assertEqual(daily_routine.main(), 1)
 
         self.assertEqual(steps, [
-            "Opening HAP", "Opening BUD", "Opening STRM", "scripts/disk_cleanup.py", "src.daily_backup",
+            "Opening HAP", "Opening BUD", "Opening STRM", "scripts/disk_cleanup.py",
+            "brew info", "brew outdated", "brew upgrade", "brew upgrade", "src.daily_backup",
             "sweep", "standard", "Ollama", "Closing BUD", "Closing STRM",
             "src/status_report.py", "src.daily_report_email",
         ])
         self.assertEqual(sent, [{
-            "hap": "BLOCKED", "bud": "OK", "strm": "OK", "cleanup": "OK", "backup": "ERROR",
+            "hap": "BLOCKED", "bud": "OK", "strm": "OK", "cleanup": "OK",
+            "maintenance": "ERROR", "backup": "ERROR",
             "standard": "OK", "runtime": "OK", "dashboard": "WARN", "applications": "WARN",
         }])
         self.assertNotIn("private-path", output.getvalue())

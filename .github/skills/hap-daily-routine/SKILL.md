@@ -26,7 +26,7 @@ None of them, individually or combined, cover "is there uncommitted or unpushed 
 
 ## **1.3 Two tiers**
 
-### **1.3.1 Daily tier (git sync, cleanup, backup, and checks)**
+### **1.3.1 Daily tier (git sync, cleanup, maintenance, backup, and checks)**
 
 1. **Opening git sync** — before cleanup, backup, or other maintenance,
    apply **1.3.3** to every project repo in **1.1**. Commit eligible local
@@ -53,7 +53,7 @@ None of them, individually or combined, cover "is there uncommitted or unpushed 
    not guarantee that a file is unused by a running app.
    The script retains directories, skips symlinks, hardlinks, other owners,
    mounted filesystems and protected directory names, and never cleans system
-   caches, Trash, Downloads, projects, credentials, models, or Docker data.
+   caches, Trash, Downloads, projects, credentials, or models.
    No sudo. Omitting `--apply` provides a read-only preview.
    For an explicitly requested one-time reset only, add `--include-recent`
    to the preview and then to `--apply` to include files of any age without
@@ -78,8 +78,10 @@ None of them, individually or combined, cover "is there uncommitted or unpushed 
    report the partial failure, do not retry deletion automatically, and continue
    independent read-only checks.
 
-3. **Daily backup** — invoke [hap-daily-backup](../hap-daily-backup/SKILL.md)
-   immediately after disk cleanup and before the remaining checks. It first
+3. **Daily backup** — after disk cleanup, first run [hap-maintenance](../hap-maintenance/SKILL.md)
+   1.6.5 step 1 (Homebrew maintenance). Report its status separately and
+   proceed even if upgrades fail or are deferred. Then invoke
+   [hap-daily-backup](../hap-daily-backup/SKILL.md) before the remaining checks. It first
    requests a manual Time Machine backup, then copies new/touched iCloud
    `PRIVAT` files to the mounted external destination defined by that skill,
    and always generates `www/status_report_backup.html` when the backup steps
@@ -114,6 +116,8 @@ None of them, individually or combined, cover "is there uncommitted or unpushed 
    Include the read-only macOS application cask audit in
    [hap-default-apps](../hap-default-apps/SKILL.md) 1.3 step 7. Report cask
    candidates and registration mismatches without installing or repairing apps.
+   Include the pre-backup Homebrew maintenance status and concise result in the
+   Homebrew section of this dashboard.
    This writes `www/status-report.html` (generated; never commit it; see
    `hap-maintenance` section 1.6.4). Do not skip this step, even when the other
    checks find nothing. If the script fails, report the failure as a finding.
@@ -125,7 +129,7 @@ None of them, individually or combined, cover "is there uncommitted or unpushed 
     when individual checks fail, run
     [daily_report_email.py](../../../src/daily_report_email.py) once with the
     HAP venv interpreter. Pass a JSON object on stdin containing exactly the
-    keys `hap`, `bud`, `strm` (Git sync results), `cleanup`, `backup`,
+    keys `hap`, `bud`, `strm` (Git sync results), `cleanup`, `maintenance`, `backup`,
     `standard`, `runtime`, `dashboard`, and `applications`. Each value must
     be `OK`, `WARN`, `ERROR`, `BLOCKED`, or `SKIPPED`, based on actual
     results. Mark unrun checks `SKIPPED`; never assume success.
@@ -220,7 +224,7 @@ Do not run the full periodic tier just because the daily tier found one small th
 - Never force-push, rewrite history, or delete a branch as part of this routine — that is `hap-sync-copied-library` territory and requires its explicit safety steps.
 - Never commit `config/KEYS.md` or any file matching the credential patterns in `copilot-ignore.instructions.md`; if a git status sweep shows one of these, stop the affected repo's sync and flag it instead of committing or pushing.
 - Keep commit messages short and factual and identify `hap-daily-routine`; do not fabricate a detailed changelog if the actual diff is trivial.
-- If `hap-maintenance`'s BASE update flow hits an authentication-gated step (e.g. Docker Desktop cask upgrade), follow its own section 1.8.3 handling — do not retry it automatically from this routine.
+- Do not automatically retry an authentication-gated upgrade left pending by `hap-maintenance`.
 - Treat this skill as an orchestrator only; if one of the underlying skills changes its flow, this skill's references should be re-read, not duplicated.
 
 ## **1.6 Expected Output**
@@ -229,6 +233,7 @@ Return a short routine report:
 
 - Tier run (daily / periodic).
 - Disk cleanup result (eligible/deleted files, allocated MiB, skipped entries, errors).
+- Pre-backup Homebrew maintenance result and any deferred upgrades.
 - Backup result and path to `www/status_report_backup.html`, including Time Machine's request/current state and file-copy counts.
 - Per-repo git status (clean / dirty / ahead / behind / no remote).
 - Per-repo commit identifier, push result, and blocked or skipped sync reason
@@ -268,7 +273,8 @@ Return a short routine report:
    The script uses the HAP venv. The automated standard check covers
    architecture references, baseline and legacy prompt paths, and the
    shared/templated instruction files. Use the full standard-check skill
-   for a qualitative review. The backup step has a 50-minute budget to
+   for a qualitative review. Homebrew maintenance has a four-minute budget
+   and backup has a 45-minute budget to
    leave time for the final checks and email within Hermes' default
    one-hour script timeout. Check that the Mac and gateway are available
    at 05:00 and that catch-up is off.
