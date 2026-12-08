@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "max_scan_messages": 1000,
+  "max_moves_per_mailbox": 50,
+  "protection": {
+    "keep_unread": true,
+    "keep_flagged": true,
+    "keep_attachments": true,
+    "sender_addresses": [],
+    "sender_domains": []
+  },
+  "mailboxes": [
+    {
+      "id": "me",
+      "enabled": false,
+      "rules": [
+        {
+          "id": "old-newsletters",
+          "enabled": false,
+          "source_folder": "inbox",
+          "destination_folder": "HAP Cleanup/Newsletters",
+          "match": {
+            "min_age_days": 30,
+            "match_all": false,
+            "sender_addresses": [],
+            "sender_domains": ["news.example.com"],
+            "subject_contains": ["newsletter"],
+            "subject_not_contains": ["invoice", "receipt", "security"]
+          }
+        },
+        {
+          "id": "old-build-notifications",
+          "enabled": false,
+          "source_folder": "inbox",
+          "destination_folder": "HAP Cleanup/Notifications",
+          "match": {
+            "min_age_days": 14,
+            "match_all": false,
+            "sender_addresses": ["builds@example.com"],
+            "sender_domains": [],
+            "subject_contains": ["build completed"],
+            "subject_not_contains": ["failed", "security", "action required"]
+          }
+        }
+      ]
+    }
+  ]
+}

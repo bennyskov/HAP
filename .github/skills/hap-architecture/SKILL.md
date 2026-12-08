@@ -223,6 +223,25 @@ User requests, newest last, with where each one is captured:
     export convention as other HAP keys for the test IDs and cloud URL, keep
     the token in Keychain, and run the check from `scripts/` rather than
     inline in the skill. Captured in `hap-bitwarden-secrets` 1.3 steps 3, 5–7.
+42. **Daily Outlook cleanup with configurable filters** — 2026-12-08: create
+    `hap-outlook-cleanup`, find a suitable Internet skill, and support daily
+    cleanup of multiple mailboxes with an editable filter configuration.
+    Captured in `hap-outlook-cleanup` 1.3 steps 1–5, 1.4–1.6, and
+    `config/hap_outlook_cleanup.json`. Preview first; approved moves only,
+    with no deletion or automatic scheduling.
+43. **Outlook cleanup configuration tutorial** — 2026-12-08: add a worked,
+    field-by-field tutorial with example rules beside the filter template.
+    Captured in `hap-outlook-cleanup` 1.7 step 1 and
+    `config/hap_outlook_cleanup.md`.
+44. **Outlook cleanup: no permanent deletion; flexible folder sources** —
+    2026-12-08: when a user asks to permanently delete old mail in a named
+    folder, move matches into `HAP Cleanup/<folder>` instead and explain that
+    automatic deletion is a deliberate out-of-scope hard rule; the user
+    empties the destination folder themselves once satisfied. Also allow a
+    rule source to be any named top-level folder the user manages (not only
+    Inbox/subfolders), and add an explicit `match_all` flag so a whole folder
+    can be matched by age alone without an implicit catch-all. Captured in
+    `hap-outlook-cleanup` 1.3 steps 3 and 5, and 1.4.
 
 ## **1.6 Guardrails**
 

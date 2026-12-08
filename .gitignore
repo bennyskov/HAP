@@ -263,6 +263,7 @@ __marimo__/
 
 # Secrets - never commit
 config/KEYS.md
+config/hap_outlook_cleanup.local.json
 
 .hermes/**
 ./hermes-agent**
