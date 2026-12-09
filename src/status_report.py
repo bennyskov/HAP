@@ -599,11 +599,14 @@ def render_summary(sections: list[Section]) -> str:
 
 
 def render_html(
-    sections: list[Section], *, title: str = "HAP Status Report", heading: str = "HAP Workspace Status"
+    sections: list[Section], *, title: str = "HAP Status Report", heading: str = "HAP Workspace Status",
+    software_audit_link: bool = False,
 ) -> str:
     generated = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     cards = "".join(render_card(s) for s in sections)
     overall = worst(*(s.status for s in sections))
+    navigation = ('<p><a href="mac-software-audit.html">Mac software audit</a> · '
+                  '<a href="index.html">Status home</a></p>') if software_audit_link else ""
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -613,6 +616,7 @@ def render_html(
 </head>
 <body>
 <h1>{html.escape(heading)}</h1>
+{navigation}
 <p class="meta">Generated {generated} on {socket.gethostname()} &middot; overall: <strong>{STATUS_LABEL[overall]}</strong></p>
 {render_summary(sections)}
 <div class="grid">{cards}</div>
@@ -650,7 +654,7 @@ def main() -> int:
         args.output, maintenance_status=args.homebrew_maintenance_status,
         maintenance_summary=args.homebrew_maintenance_summary,
     )
-    output_html = render_html(sections)
+    output_html = render_html(sections, software_audit_link=True)
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(output_html, encoding="utf-8")

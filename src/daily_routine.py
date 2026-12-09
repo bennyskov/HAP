@@ -10,11 +10,12 @@ import sys
 import time
 from pathlib import Path
 
-from src import daily_backup, status_report
+from src import daily_backup, mac_software_audit, status_report
 
 ROOT = status_report.REPO_ROOT
 DASHBOARDS = {
-    path.relative_to(ROOT).as_posix() for path in (status_report.DEFAULT_OUTPUT, daily_backup.DEFAULT_OUTPUT)
+    path.relative_to(ROOT).as_posix()
+    for path in (status_report.DEFAULT_OUTPUT, daily_backup.DEFAULT_OUTPUT, mac_software_audit.OUTPUT)
 }
 SHARED_INSTRUCTIONS = ("ignore", "markdown", "security", "testings")
 APPROVAL_KEY = "hap.dailyApproved"
@@ -309,12 +310,16 @@ def main() -> int:
         repo.name.lower(): sync_git(repo, "Closing") if opening[repo.name.lower()] == "OK" else "BLOCKED"
         for repo in projects
     }
+    audit, _ = run_step("Mac software audit", [*python, "-m", "src.mac_software_audit"], timeout=360,
+                        summary_prefixes=("Mac software audit written to ",))
     dashboard, sections = run_step("Workspace dashboard", [
         *python, "src/status_report.py",
         "--homebrew-maintenance-status", maintenance,
         "--homebrew-maintenance-summary", maintenance_summary,
     ],
                                    timeout=150, reports=True, summary_prefixes=("Status report written to ",))
+    if audit != "OK":
+        dashboard = "ERROR"
     summary = {
         **{name: closing.get(name, "SKIPPED") for name in ("hap", "bud", "strm")},
         "cleanup": cleanup,

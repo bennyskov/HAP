@@ -116,6 +116,10 @@ None of them, individually or combined, cover "is there uncommitted or unpushed 
    Include the read-only macOS application cask audit in
    [hap-default-apps](../hap-default-apps/SKILL.md) 1.3 step 7. Report cask
    candidates and registration mismatches without installing or repairing apps.
+   Also run [hap-mac-software-audit](../hap-mac-software-audit/SKILL.md)
+   before the dashboard. Generate the separate software report and link it from
+   the dashboard; report an audit failure as a dashboard error. Treat that
+   generated report as private and exclude it from routine Git sync.
    Include the pre-backup Homebrew maintenance status and concise result in the
    Homebrew section of this dashboard.
    This writes `www/status-report.html` (generated; never commit it; see

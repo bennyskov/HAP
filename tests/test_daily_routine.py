@@ -88,8 +88,43 @@ class DailyGitTest(unittest.TestCase):
         self.assertEqual(self.sync(), "BLOCKED")
         self.assertEqual(self.git("--git-dir", str(self.remote), "rev-parse", "main"), self.initial)
 
+    def test_should_block_a_staged_software_audit(self) -> None:
+        report = self.repo / "www" / "mac-software-audit.html"
+        report.parent.mkdir()
+        report.write_text("private inventory\n", encoding="utf-8")
+        self.git("add", "www/mac-software-audit.html")
+        self.approve()
+
+        self.assertEqual(self.sync(), "BLOCKED")
+        self.assertEqual(self.git("rev-parse", "HEAD"), self.initial)
+
 
 class DailyRoutineTest(unittest.TestCase):
+    def test_should_mark_dashboard_error_when_software_audit_fails(self) -> None:
+        sent = []
+
+        def step(label, args, **kwargs):
+            if label == "Mac software audit":
+                return "ERROR", {}
+            if label == "Workspace dashboard":
+                return "OK", {"macOS Applications": "OK"}
+            if label == "Daily report email":
+                sent.append(json.loads(kwargs["data"]))
+            return "OK", {}
+
+        with (patch.object(sys, "platform", "darwin"),
+              patch.object(sys, "prefix", "/fake-venv"),
+              patch.object(os, "geteuid", return_value=501),
+              patch.object(daily_routine, "run_step", side_effect=step),
+              patch.object(daily_routine, "sync_git", return_value="OK"),
+              patch.object(daily_routine, "sweep_git"),
+              patch.object(daily_routine, "check_standard", return_value="OK"),
+              patch.object(daily_routine, "maintain_homebrew", return_value=("OK", "complete")),
+              patch.object(status_report, "get_hermes_section", return_value=status_report.Section("Hermes", "ok")),
+              contextlib.redirect_stdout(io.StringIO())):
+            self.assertEqual(daily_routine.main(), 1)
+        self.assertEqual(sent[0]["dashboard"], "ERROR")
+
     def test_should_run_checks_and_send_one_status_only_email_after_backup_failure(self) -> None:
         steps = []
         sent = []
@@ -159,7 +194,7 @@ class DailyRoutineTest(unittest.TestCase):
             "Opening HAP", "Opening BUD", "Opening STRM", "scripts/disk_cleanup.py",
             "brew info", "brew outdated", "brew upgrade", "brew upgrade", "src.daily_backup",
             "sweep", "standard", "Ollama", "Closing BUD", "Closing STRM",
-            "src/status_report.py", "src.daily_report_email",
+            "src.mac_software_audit", "src/status_report.py", "src.daily_report_email",
         ])
         self.assertEqual(sent, [{
             "hap": "BLOCKED", "bud": "OK", "strm": "OK", "cleanup": "OK",

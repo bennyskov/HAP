@@ -8,12 +8,12 @@ This document tracks the current state of the `BASE`-level Hermes runtime (macOS
 
 Updated by the `hap-maintenance` skill's "Documentation and Cleanup" step. Reflects the most recent maintenance pass.
 
-- Last updated: 2026-12-04
-- Hermes Agent version: v0.23.6 (2026.9.24) (local `a6d60eda2aa6`, stable update channel; up to date)
+- Last updated: 2026-12-09
+- Hermes Agent version: v1.0.0 (2026.9.24) (local `2e0157dd9307`, stable update channel)
 - Install method: git, at `~/.hermes/hermes-agent`
 - Python: 3.14.9
 - Config version: v56 (migrated from v54 during the 2026-12-03 update)
-- Active local model: `qwen2.5-coder:7b` (Ollama)
+- Active local model: `qwen3.5:9b` (Ollama). On 2026-12-09 it replaced `qwen2.5-coder:7b`, whose tool calls were returned as plain text; the replacement passed a Hermes greeting and read-only tool-use test.
 - Gateway manager: `launchd`
 - Provider connectivity: On 2026-12-04, local Ollama and the public OpenRouter model list responded successfully. OpenAI, Anthropic, Gemini, and GitHub were reachable without credentials; authenticated access was not checked. On 2026-12-01, the configured `GITHUB_TOKEN` returned 401 and overrode the valid `gh` keyring login; rotate or remove it.
 - Ollama: 0.40.21 (Homebrew service `sh.brew.ollama` restored after the upgrade; local API and active model verified).

@@ -50,6 +50,7 @@ class StatusReportPathsTest(unittest.TestCase):
         mkdir.assert_called_once_with(ROOT / "www", parents=True, exist_ok=True)
         self.assertEqual(write_text.call_args.args[0], ROOT / "www" / "status-report.html")
         self.assertIn("HAP Workspace Status", write_text.call_args.args[1])
+        self.assertIn('href="mac-software-audit.html"', write_text.call_args.args[1])
         self.assertEqual(write_text.call_args.kwargs, {"encoding": "utf-8"})
 
     def test_should_allow_an_explicit_output_path(self) -> None:
@@ -145,6 +146,7 @@ class StatusReportPathsTest(unittest.TestCase):
             "architecture.html",
             "status-report.html",
             "status_report_backup.html",
+            "mac-software-audit.html",
         }.issubset(home_links))
         self.assertTrue({
             "index.html",

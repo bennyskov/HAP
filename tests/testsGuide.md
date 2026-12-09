@@ -173,3 +173,11 @@ that the collision check protects from being moved - deleting it only
 under the same flag, tagging its audit record's `origin` as
 `emptied_source` versus `destination_child`, and never touching the
 `HAP Cleanup` root, Inbox, or a reserved system folder.
+
+# **10. Mac Software Audit Tests**
+
+[test_mac_software_audit.py](test_mac_software_audit.py) exercises baseline
+validation and comparison, HTML escaping, incomplete scans, private report
+permissions, snapshot overwrite protection, and application bundle boundaries
+with temporary files and mocked inventories. Daily routine tests check the
+audit invocation and prevent generated reports from being committed.

@@ -316,6 +316,12 @@ User requests, newest last, with where each one is captured:
     manual override, reset the next new session to Fusion and Standard.
     Captured in `.github/copilot-instructions.md` 1.8 and
     `hap-copilot-standard-check` 1.5.
+52. **Mac software inventory and fresh-install comparison** — 2026-12-09:
+    find a suitable Mac audit skill and provide a read-only software and
+    background-item report, linked from the workspace status. Compare against
+    an actual compatible fresh-install baseline when available and flag review
+    clues without assuming software is obsolete. Captured in
+    `hap-mac-software-audit` 1.2 step 1 and `src/mac_software_audit.py`.
 
 ## **1.6 Guardrails**
 
