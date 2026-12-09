@@ -12,35 +12,63 @@
   "mailboxes": [
     {
       "id": "me",
+      "ortie_account": "example-account",
       "enabled": false,
+      "unattended_ok": false,
       "rules": [
         {
           "id": "old-newsletters",
           "enabled": false,
+          "kind": "messages",
           "source_folder": "inbox",
           "destination_folder": "HAP Cleanup/Newsletters",
           "match": {
             "min_age_days": 30,
             "match_all": false,
             "sender_addresses": [],
-            "sender_domains": ["news.example.com"],
-            "subject_contains": ["newsletter"],
-            "subject_not_contains": ["invoice", "receipt", "security"]
+            "sender_domains": [
+              "news.example.com"
+            ],
+            "subject_contains": [
+              "newsletter"
+            ],
+            "subject_not_contains": [
+              "invoice",
+              "receipt",
+              "security"
+            ]
           }
         },
         {
           "id": "old-build-notifications",
           "enabled": false,
+          "kind": "messages",
           "source_folder": "inbox",
           "destination_folder": "HAP Cleanup/Notifications",
           "match": {
             "min_age_days": 14,
             "match_all": false,
-            "sender_addresses": ["builds@example.com"],
+            "sender_addresses": [
+              "builds@example.com"
+            ],
             "sender_domains": [],
-            "subject_contains": ["build completed"],
-            "subject_not_contains": ["failed", "security", "action required"]
+            "subject_contains": [
+              "build completed"
+            ],
+            "subject_not_contains": [
+              "failed",
+              "security",
+              "action required"
+            ]
           }
+        },
+        {
+          "id": "consolidate-empty-folders",
+          "enabled": false,
+          "kind": "empty_folders",
+          "source_folder": "*",
+          "destination_folder": "HAP Cleanup",
+          "delete_emptied_destination_subfolders": false
         }
       ]
     }

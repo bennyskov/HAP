@@ -127,3 +127,49 @@ before Keychain access and a marker mismatch does not reveal the value.
 Secrets Manager boundaries to verify the configured production IDs are used,
 the token is passed via the CLI-supported environment variable, and
 production key/value data never appears in output.
+
+# **9. Outlook Cleanup Tests**
+
+## **9.1 Running**
+
+```bash
+source .venv/bin/activate
+python3 -B -m unittest discover -s tests -p 'test_outlook_cleanup.py' -v
+```
+
+## **9.2 Scope**
+
+[test_outlook_cleanup.py](test_outlook_cleanup.py) tests
+[outlook_cleanup.py](../scripts/outlook_cleanup.py) with mocked `ortie`
+subprocess calls and mocked `urllib.request.urlopen` responses - no real
+mailbox, token, or network access. Cases cover: configuration contract
+validation (the shipped template, duplicate IDs, `match_all` combined with
+or without positive filters, destinations outside `HAP Cleanup/`, multi-segment
+top-level sources, invalid addresses, the required `unattended_ok` and
+`kind` fields, and the `empty_folders` kind's own shape); the pure
+`rule_matches` and `protection_reason` matching/protection logic;
+`FolderIndex` unique/ambiguous/missing folder resolution and reserved-folder
+detection (including by Inbox ID); `ensure_destination_folder` creating only
+missing segments, reusing existing ones, and refusing an ambiguous name;
+`find_empty_top_level_folders` and `protected_destination_names` - including
+two regressions caught via live testing against the real mailbox: a folder
+literally named "Junk" with no well-known-ID match, and a now-empty source
+folder (e.g. "DSV") that would otherwise collide with its own
+`HAP Cleanup/DSV` destination; `configure`'s template-copy-once behavior
+with owner-only file permissions; `ortie_token` success/missing-binary/
+empty-token handling; Graph pagination, the scan-cap error, and
+URL-encoded message and folder moves; `move_rule_group`'s audit-record
+creation for both rule kinds, per-mailbox cap enforcement, and re-verifying
+a folder is still empty immediately before moving it; `append_audit_log`'s
+JSONL append and sanitized filenames; `scheduled`'s per-mailbox
+`unattended_ok` gate (skips when false, moves and logs when true);
+`delete_folder`/`find_empty_destination_children`/`move_rule_group`'s
+deletion path for already-moved-in destination subfolders - deleting only
+when `delete_emptied_destination_subfolders` is true, re-verifying
+emptiness immediately beforehand, and never deleting when the flag is
+false; and `find_emptied_source_folders`/`move_rule_group`'s companion
+deletion path for an emptied `messages`-rule source folder (e.g. "zanox")
+that the collision check protects from being moved - deleting it only
+under the same flag, tagging its audit record's `origin` as
+`emptied_source` versus `destination_child`, and never touching the
+`HAP Cleanup` root, Inbox, or a reserved system folder.

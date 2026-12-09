@@ -242,6 +242,74 @@ User requests, newest last, with where each one is captured:
     Inbox/subfolders), and add an explicit `match_all` flag so a whole folder
     can be matched by age alone without an implicit catch-all. Captured in
     `hap-outlook-cleanup` 1.3 steps 3 and 5, and 1.4.
+45. **Real Outlook cleanup execution via STRM's proven pattern** — 2026-12-08:
+    investigated whether STRM's mailbox read-and-forward mechanism
+    (`ortie` OAuth broker + direct Microsoft Graph REST calls) could execute
+    `hap-outlook-cleanup`, confirmed it with a live read-only check (account
+    scope, mailbox identity, and the real `DSV`/`hetzner` folders), and
+    implemented `scripts/outlook_cleanup.py` using that same pattern rather
+    than duplicating STRM's code. Added the required `ortie_account` field
+    per mailbox. Captured in `hap-outlook-cleanup` 1.8, `scripts/outlook_cleanup.py`,
+    and `tests/test_outlook_cleanup.py`.
+46. **Auto-create missing destination folders only** — 2026-12-08: every
+    `preview` and `apply-group` run now creates whichever `HAP Cleanup/...`
+    destination segments are missing, since an empty folder touches no mail
+    and needs no approval; source folders are never auto-created, and an
+    ambiguous name still stops the rule rather than creating a duplicate.
+    Verified live: created `HAP Cleanup`, `HAP Cleanup/DSV` and
+    `HAP Cleanup/Hetzner` once, then confirmed a second run made no changes.
+    Captured in `hap-outlook-cleanup` 1.3 steps 3–4 and 1.8 step 4.
+47. **Unattended scheduling without ask_user, gated per-policy not per-run** —
+    2026-12-08: explained the real-world pattern (approve the
+    policy once, then run automatically, bounded by hard caps, reversible,
+    and audited - the same model Exchange retention policies and
+    server-side Inbox Rules use) and implemented it as `scripts/outlook_cleanup.py
+    scheduled`. It moves mail only for a mailbox whose owner has set
+    `unattended_ok: true` themselves in their own private config - never set
+    by this skill or an agent - still capped by `max_moves_per_mailbox`,
+    still never deletes, and logs every move to
+    `logs/outlook_cleanup/<mailbox>.jsonl` for after-the-fact audit instead
+    of a live gate. Declined a plain approval-bypass `apply --force`, since
+    that would remove the only check before an unattended run moves mail.
+    Captured in `hap-outlook-cleanup` 1.9 and `config/hap_outlook_cleanup.md`
+    1.10.
+48. **Empty-folder consolidation rule, with two bugs caught and fixed live** —
+    2026-12-08: added a second rule kind, `empty_folders`, that moves
+    (never deletes) top-level folders with zero messages and zero child
+    folders into `HAP Cleanup`, reusing the same cap, re-verification and
+    audit log as message rules. Live testing against the real mailbox
+    caught two real gaps before any folder moved: a well-known-ID-only
+    reserved-folder check missed a non-well-known folder literally named
+    "Junk" (the mailbox's true, Danish-localized junk folder had a
+    different ID), and nothing stopped a now-empty source folder (e.g.
+    "DSV", after its messages were moved) from colliding with its own
+    already-existing `HAP Cleanup/DSV` destination. Fixed both: a
+    display-name fallback for every well-known folder, and excluding any
+    top-level name already used in any configured destination path.
+    Captured in `hap-outlook-cleanup` 1.3 step 3, 1.4, and 1.10.
+49. **Delete an already-emptied destination subfolder instead of moving it again** —
+    2026-12-08: once the user manually empties a
+    reviewed destination subfolder (e.g. `HAP Cleanup/DSV`) in Outlook,
+    delete that now-empty subfolder on the next run rather than leaving it
+    behind, since there is nowhere further to move a folder already at its
+    destination. Gated by a new required `delete_emptied_destination_subfolders`
+    boolean on `empty_folders` rules (ships `false`); re-verifies emptiness
+    immediately before deleting. Confirmed Graph's folder delete is itself
+    a reversible soft-delete (moves to Deleted Items, like deleting a
+    folder in Outlook), so the skill's "never deletes mail" guarantee is
+    unaffected - there is no mail left in an empty folder to lose.
+    Captured in `hap-outlook-cleanup` 1.3 step 3, 1.4, and 1.10 step 5.
+50. **Also delete an emptied messages-rule source folder, not just a destination subfolder** —
+    2026-12-08: when the user asked why their own
+    now-empty "zanox" source folder (and "DSV") weren't being cleaned up,
+    found that step 3's collision protection (excluding a top-level folder
+    whose name matches a configured destination segment) correctly stopped
+    it from being *moved*, but left it as a permanently orphaned empty
+    shell with no other outcome. Extended the same
+    `delete_emptied_destination_subfolders` flag to also delete such an
+    emptied source folder - same re-verify-before-delete, same
+    soft-delete-to-Deleted-Items guarantee, never the `HAP Cleanup` root.
+    Captured in `hap-outlook-cleanup` 1.3 step 3, 1.4, and 1.10 step 6.
 
 ## **1.6 Guardrails**
 

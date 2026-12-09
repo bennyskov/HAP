@@ -501,6 +501,55 @@
         <span class="ref">1.7 step 1 · Provide a worked configuration tutorial</span><span class="skill">hap-outlook-cleanup</span>
         <span class="desc">Field-by-field tutorial and example rules beside the filter template.</span>
       </a>
+      <a class="node" href="../.github/skills/hap-outlook-cleanup/SKILL.md" data-skill="hap-outlook-cleanup" data-section="1.8" data-step="1" data-name="Reuse STRM's proven Graph pattern, do not duplicate it">
+        <span class="ref">1.8 step 1 · Reuse STRM's proven Graph pattern, do not duplicate it</span><span class="skill">hap-outlook-cleanup</span>
+        <span class="desc">scripts/outlook_cleanup.py uses ortie + Microsoft Graph, the same pattern as STRM's viaplay_code.py.</span>
+      </a>
+      <a class="node" href="../.github/skills/hap-outlook-cleanup/SKILL.md" data-skill="hap-outlook-cleanup" data-section="1.8" data-step="2" data-name="Resolve folders defensively, never by assumption">
+        <span class="ref">1.8 step 2 · Resolve folders defensively, never by assumption</span><span class="skill">hap-outlook-cleanup</span>
+      </a>
+      <a class="node" href="../.github/skills/hap-outlook-cleanup/SKILL.md" data-skill="hap-outlook-cleanup" data-section="1.8" data-step="3" data-name="Pin one run time across preview and apply">
+        <span class="ref">1.8 step 3 · Pin one run time across preview and apply</span><span class="skill">hap-outlook-cleanup</span>
+      </a>
+      <a class="node" href="../.github/skills/hap-outlook-cleanup/SKILL.md" data-skill="hap-outlook-cleanup" data-section="1.8" data-step="4" data-name="Create missing destination folders automatically, never source folders">
+        <span class="ref">1.8 step 4 · Create missing destination folders automatically, never source folders</span><span class="skill">hap-outlook-cleanup</span>
+        <span class="desc">Verified live: creates HAP Cleanup and its subfolders once, confirmed idempotent on a second run.</span>
+      </a>
+      <a class="node" href="../.github/skills/hap-outlook-cleanup/SKILL.md" data-skill="hap-outlook-cleanup" data-section="1.9" data-step="1" data-name="Require an explicit, owner-set opt-in per mailbox">
+        <span class="ref">1.9 step 1 · Require an explicit, owner-set opt-in per mailbox</span><span class="skill">hap-outlook-cleanup</span>
+        <span class="desc">unattended_ok defaults false; only the mailbox owner ever sets it true, by hand.</span>
+      </a>
+      <a class="node" href="../.github/skills/hap-outlook-cleanup/SKILL.md" data-skill="hap-outlook-cleanup" data-section="1.9" data-step="2" data-name="Bound every unattended run the same way an approved run is bounded">
+        <span class="ref">1.9 step 2 · Bound every unattended run the same way an approved run is bounded</span><span class="skill">hap-outlook-cleanup</span>
+      </a>
+      <a class="node" href="../.github/skills/hap-outlook-cleanup/SKILL.md" data-skill="hap-outlook-cleanup" data-section="1.9" data-step="3" data-name="Log every move for audit, since there is no live approval to review beforehand">
+        <span class="ref">1.9 step 3 · Log every move for audit, since there is no live approval to review beforehand</span><span class="skill">hap-outlook-cleanup</span>
+      </a>
+      <a class="node" href="../.github/skills/hap-outlook-cleanup/SKILL.md" data-skill="hap-outlook-cleanup" data-section="1.9" data-step="4" data-name="Keep scheduling itself out of scope">
+        <span class="ref">1.9 step 4 · Keep scheduling itself out of scope</span><span class="skill">hap-outlook-cleanup</span>
+      </a>
+      <a class="node" href="../.github/skills/hap-outlook-cleanup/SKILL.md" data-skill="hap-outlook-cleanup" data-section="1.10" data-step="1" data-name="Scan top-level folders only, in this version">
+        <span class="ref">1.10 step 1 · Scan top-level folders only, in this version</span><span class="skill">hap-outlook-cleanup</span>
+      </a>
+      <a class="node" href="../.github/skills/hap-outlook-cleanup/SKILL.md" data-skill="hap-outlook-cleanup" data-section="1.10" data-step="2" data-name="Exclude reserved system folders by well-known ID and by display name">
+        <span class="ref">1.10 step 2 · Exclude reserved system folders by well-known ID and by display name</span><span class="skill">hap-outlook-cleanup</span>
+        <span class="desc">Verified live: a locale-mismatched well-known Junk folder needed a display-name fallback too.</span>
+      </a>
+      <a class="node" href="../.github/skills/hap-outlook-cleanup/SKILL.md" data-skill="hap-outlook-cleanup" data-section="1.10" data-step="3" data-name="Never move a folder whose name is already used in a configured destination">
+        <span class="ref">1.10 step 3 · Never move a folder whose name is already used in a configured destination</span><span class="skill">hap-outlook-cleanup</span>
+        <span class="desc">Verified live: prevents a now-empty "DSV" folder from colliding with the existing HAP Cleanup/DSV.</span>
+      </a>
+      <a class="node" href="../.github/skills/hap-outlook-cleanup/SKILL.md" data-skill="hap-outlook-cleanup" data-section="1.10" data-step="4" data-name="Re-verify immediately before each folder move, like a message move">
+        <span class="ref">1.10 step 4 · Re-verify immediately before each folder move, like a message move</span><span class="skill">hap-outlook-cleanup</span>
+      </a>
+      <a class="node" href="../.github/skills/hap-outlook-cleanup/SKILL.md" data-skill="hap-outlook-cleanup" data-section="1.10" data-step="5" data-name="Delete an already-moved-in subfolder once it is empty, instead of moving it again">
+        <span class="ref">1.10 step 5 · Delete an already-moved-in subfolder once it is empty, instead of moving it again</span><span class="skill">hap-outlook-cleanup</span>
+        <span class="desc">Confirmed Graph's folder delete is itself a reversible soft-delete to Deleted Items.</span>
+      </a>
+      <a class="node" href="../.github/skills/hap-outlook-cleanup/SKILL.md" data-skill="hap-outlook-cleanup" data-section="1.10" data-step="6" data-name="Also delete an emptied top-level source folder that step 3's collision check protects">
+        <span class="ref">1.10 step 6 · Also delete an emptied top-level source folder that step 3's collision check protects</span><span class="skill">hap-outlook-cleanup</span>
+        <span class="desc">Verified live: an emptied "zanox"/"DSV" source folder is now cleaned up instead of left orphaned.</span>
+      </a>
       <a class="node" href="../.github/skills/hap-bitwarden-secrets/SKILL.md" data-skill="hap-bitwarden-secrets" data-section="1.1" data-name="Purpose">
         <span class="ref">1.1 · Purpose</span><span class="skill">hap-bitwarden-secrets</span>
         <span class="desc">Interactive Secrets Manager API setup and a non-disclosing test read.</span>
@@ -765,6 +814,30 @@
       <a class="node" href="../.github/skills/hap-architecture/SKILL.md" data-skill="hap-architecture" data-section="1.5" data-step="44" data-name="Outlook cleanup: no permanent deletion; flexible folder sources">
         <span class="ref">1.5 step 44 · Outlook cleanup: no permanent deletion; flexible folder sources</span>
         <span class="desc">&rarr; hap-outlook-cleanup 1.3 steps 3 and 5, and 1.4</span>
+      </a>
+      <a class="node" href="../.github/skills/hap-architecture/SKILL.md" data-skill="hap-architecture" data-section="1.5" data-step="45" data-name="Real Outlook cleanup execution via STRM's proven pattern">
+        <span class="ref">1.5 step 45 · Real Outlook cleanup execution via STRM's proven pattern</span>
+        <span class="desc">&rarr; hap-outlook-cleanup 1.8 · scripts/outlook_cleanup.py · tests/test_outlook_cleanup.py</span>
+      </a>
+      <a class="node" href="../.github/skills/hap-architecture/SKILL.md" data-skill="hap-architecture" data-section="1.5" data-step="46" data-name="Auto-create missing destination folders only">
+        <span class="ref">1.5 step 46 · Auto-create missing destination folders only</span>
+        <span class="desc">&rarr; hap-outlook-cleanup 1.3 steps 3–4, 1.8 step 4</span>
+      </a>
+      <a class="node" href="../.github/skills/hap-architecture/SKILL.md" data-skill="hap-architecture" data-section="1.5" data-step="47" data-name="Unattended scheduling without ask_user, gated per-policy not per-run">
+        <span class="ref">1.5 step 47 · Unattended scheduling without ask_user, gated per-policy not per-run</span>
+        <span class="desc">&rarr; hap-outlook-cleanup 1.9 · config/hap_outlook_cleanup.md 1.10</span>
+      </a>
+      <a class="node" href="../.github/skills/hap-architecture/SKILL.md" data-skill="hap-architecture" data-section="1.5" data-step="48" data-name="Empty-folder consolidation rule, with two bugs caught and fixed live">
+        <span class="ref">1.5 step 48 · Empty-folder consolidation rule, with two bugs caught and fixed live</span>
+        <span class="desc">&rarr; hap-outlook-cleanup 1.3 step 3, 1.4, 1.10</span>
+      </a>
+      <a class="node" href="../.github/skills/hap-architecture/SKILL.md" data-skill="hap-architecture" data-section="1.5" data-step="49" data-name="Delete an already-emptied destination subfolder instead of moving it again">
+        <span class="ref">1.5 step 49 · Delete an already-emptied destination subfolder instead of moving it again</span>
+        <span class="desc">&rarr; hap-outlook-cleanup 1.3 step 3, 1.4, 1.10 step 5</span>
+      </a>
+      <a class="node" href="../.github/skills/hap-architecture/SKILL.md" data-skill="hap-architecture" data-section="1.5" data-step="50" data-name="Also delete an emptied messages-rule source folder, not just a destination subfolder">
+        <span class="ref">1.5 step 50 · Also delete an emptied messages-rule source folder, not just a destination subfolder</span>
+        <span class="desc">&rarr; hap-outlook-cleanup 1.3 step 3, 1.4, 1.10 step 6</span>
       </a>
     </div>
   </main>

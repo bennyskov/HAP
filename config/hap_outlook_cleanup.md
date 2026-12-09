@@ -57,18 +57,29 @@ matches both a cleanup rule and a protection entry is never moved.
 "mailboxes": [
   {
     "id": "me",
+    "ortie_account": "benny",
     "enabled": true,
+    "unattended_ok": false,
     "rules": [ /* see 1.5 */ ]
   }
 ]
 ```
 
-- `id` — a label you choose for this mailbox entry. Use `me` for the
-  connector's own signed-in account; any other value needs its own
-  authorized connector session or verified delegated/shared-mailbox access
-  for that exact address — it is never resolved implicitly.
+- `id` — a label you choose for this mailbox entry; used only in reports
+  and in `apply-group --mailbox`.
+- `ortie_account` — the name of a local `ortie` account
+  (`ortie configure -a <name>`) already granted Graph `Mail.ReadWrite` for
+  this exact mailbox. This is what actually selects the account — `id` is
+  just a label. Another mailbox needs its own `ortie` account with verified
+  access (delegated or shared-mailbox, as appropriate); it is never
+  resolved implicitly.
 - `enabled` — set `true` to let this mailbox run; `false` keeps the entry
   validated but never accessed.
+- `unattended_ok` — leave `false` unless you want `scripts/outlook_cleanup.py
+  scheduled` (e.g. from cron, with no chat/approval involved) to move mail
+  for this mailbox automatically. See **1.10** before changing this —
+  it's a deliberate, one-time policy decision you make yourself, not
+  something the skill or an agent ever sets for you.
 - `rules` — an ordered array (see **1.5**). The **first enabled matching
   rule wins**; later rules never see a message a prior rule already claimed.
 
@@ -78,6 +89,7 @@ matches both a cleanup rule and a protection entry is never moved.
 {
   "id": "old-newsletters",
   "enabled": true,
+  "kind": "messages",
   "source_folder": "inbox",
   "destination_folder": "HAP Cleanup/Newsletters",
   "match": { /* see 1.6 */ }
@@ -86,15 +98,25 @@ matches both a cleanup rule and a protection entry is never moved.
 
 - `id` — unique within the mailbox; used only in reports.
 - `enabled` — `false` disables just this one rule.
-- `source_folder` — `inbox`, `inbox/<subfolder>` (e.g. `inbox/Receipts`), or
-  a top-level folder name you manage yourself (e.g. `DSV`, `Hetzner`).
-  Sent, Drafts, Deleted Items, Junk, Outbox, Archive, Calendar, Contacts,
-  Tasks, Notes and similar system folders can never be a source. If a name
-  matches more than one folder in your mailbox, the rule is rejected as
-  ambiguous rather than guessing.
+- `kind` — `"messages"` (the usual case, shown above) or `"empty_folders"`
+  (see **1.11**, a different shape with no `match` object).
+- `source_folder` — for `kind: "messages"`: `inbox`, `inbox/<subfolder>`
+  (e.g. `inbox/Receipts`), or a top-level folder name you manage yourself
+  (e.g. `DSV`, `Hetzner`). Sent, Drafts, Deleted Items, Junk, Outbox,
+  Archive, Calendar, Contacts, Tasks, Notes and similar system folders can
+  never be a source — checked by both Graph's well-known folder ID *and*
+  its plain-English display name, since a real mailbox can have both (a
+  localized well-known junk folder *and* a separate, ordinary folder
+  literally named "Junk" — only the display-name check catches the
+  second one). If a name matches more than one folder in your mailbox,
+  the rule is rejected as ambiguous rather than guessing.
 - `destination_folder` — must start with `HAP Cleanup/`, e.g.
-  `HAP Cleanup/Newsletters`. The folder must already exist in Outlook before
-  `apply` runs; the workflow never creates or substitutes a folder silently.
+  `HAP Cleanup/Newsletters`. Unlike `source_folder`, this one is created
+  automatically if missing (every `preview` and `apply` run checks and
+  creates it) — an empty folder touches no mail, so it needs no approval.
+  Only the exact missing segments are created; a name that's ambiguous
+  (matches more than one existing folder) still stops the rule rather than
+  guessing or duplicating.
 
 ## **1.6 The `match` object**
 
@@ -144,10 +166,12 @@ Rules of combination:
 {
   "id": "old-newsletters",
   "enabled": true,
+  "kind": "messages",
   "source_folder": "inbox",
   "destination_folder": "HAP Cleanup/Newsletters",
   "match": {
     "min_age_days": 30,
+    "match_all": false,
     "sender_addresses": [],
     "sender_domains": ["news.example.com"],
     "subject_contains": ["newsletter"],
@@ -165,10 +189,12 @@ receipt, or security.
 {
   "id": "old-build-notifications",
   "enabled": true,
+  "kind": "messages",
   "source_folder": "inbox",
   "destination_folder": "HAP Cleanup/Notifications",
   "match": {
     "min_age_days": 14,
+    "match_all": false,
     "sender_addresses": ["builds@example.com"],
     "sender_domains": [],
     "subject_contains": ["build completed"],
@@ -185,10 +211,12 @@ Matches only `builds@example.com`, at least 14 days old, subject contains
 {
   "id": "old-shipping-updates",
   "enabled": true,
+  "kind": "messages",
   "source_folder": "inbox",
   "destination_folder": "HAP Cleanup/Shipping",
   "match": {
     "min_age_days": 21,
+    "match_all": false,
     "sender_addresses": [],
     "sender_domains": [],
     "subject_contains": ["your package has been delivered"],
@@ -220,6 +248,7 @@ moved, no matter which rule it would otherwise match.
 {
   "id": "dsv-older-than-1-year",
   "enabled": true,
+  "kind": "messages",
   "source_folder": "DSV",
   "destination_folder": "HAP Cleanup/DSV",
   "match": {
@@ -239,21 +268,77 @@ folder yourself in Outlook if you want them gone for good. Repeat the same
 pattern with a different `id`, `source_folder` and `destination_folder`
 (e.g. `HAP Cleanup/Hetzner`) for another folder.
 
+**F — Consolidate every empty top-level folder into HAP Cleanup:**
+
+```json
+{
+  "id": "consolidate-empty-folders",
+  "enabled": true,
+  "kind": "empty_folders",
+  "source_folder": "*",
+  "destination_folder": "HAP Cleanup",
+  "delete_emptied_destination_subfolders": true
+}
+```
+No `match` object — this rule kind finds every top-level folder with zero
+messages and zero child folders, anywhere in the mailbox, and moves the
+**folder itself** (not messages) into `HAP Cleanup`. `source_folder` must
+be exactly `"*"` for this kind (scanning a specific parent only is not yet
+supported). It never touches Inbox, Drafts, Sent Items, Deleted Items,
+Junk, Outbox, Archive, or similar system folders — checked by both
+Graph's well-known folder ID and its plain-English display name, since a
+real mailbox can have *both* a localized well-known junk folder and a
+separate, ordinary folder literally named "Junk". It also never sweeps up
+a folder whose name is already used in one of this mailbox's own
+configured destinations — so if a `messages` rule above empties the
+top-level `DSV` folder, this rule won't also move that now-empty `DSV`
+folder into `HAP Cleanup`, which would otherwise collide with the already
+non-empty `HAP Cleanup/DSV`.
+
+`delete_emptied_destination_subfolders` is the other direction: once
+you've reviewed a destination subfolder like `HAP Cleanup/DSV` and
+emptied it yourself in Outlook, there's nowhere further to move that now-
+empty folder — it's already at its destination. With this set to `true`,
+the rule deletes it instead via Graph's `mailFolder: delete`, which is
+still just a reversible soft-delete (Exchange moves the empty folder shell
+to Deleted Items, exactly like deleting a folder in Outlook itself) —
+there's no mail left inside it to lose. Leave this `false` (the default)
+if you'd rather keep reviewed destination subfolders around indefinitely.
+
+The same flag also cleans up the *other* side of the collision protection
+above: once a `messages` rule's own source folder (e.g. "DSV", "zanox")
+has had every message moved out of it, that top-level folder is now empty
+but permanently protected from being swept into `HAP Cleanup` — moving it
+there would collide with the `HAP Cleanup/DSV` or `HAP Cleanup/zanox` that
+already holds its messages. Left alone, it would sit empty forever. With
+`delete_emptied_destination_subfolders: true`, the rule deletes that
+emptied source folder too (same reversible soft-delete), since its job is
+done and its content already lives safely under `HAP Cleanup`.
+
 ## **1.8 Running the workflow**
 
-1. `hap-outlook-cleanup configure` — create or review your private config;
-   no mailbox is touched.
-2. Edit `config/hap_outlook_cleanup.local.json`: set `enabled: true` on
-   the mailbox and each rule you want active, and replace the example
-   filters with your own. The file is `.gitignore`-excluded, so editing it
-   never touches Git.
-3. In Outlook, create every `destination_folder` you enabled, under
-   `HAP Cleanup/` in that same mailbox.
-4. `hap-outlook-cleanup daily` (or `preview`) — read-only plan: counts per
-   rule, oldest/newest match, and protected-message counts. Nothing moves.
-5. `hap-outlook-cleanup apply` — review the same plan, then approve each
-   mailbox/rule group individually. Only messages re-verified at apply time
-   are moved; nothing is ever deleted.
+1. `hap-outlook-cleanup configure` — runs
+   `scripts/outlook_cleanup.py configure`; creates or reviews your private
+   config. No mailbox is touched.
+2. Run `ortie configure -a <name>` once for each mailbox you want to manage
+   (see [hap-bitwarden-secrets](../.github/skills/hap-bitwarden-secrets/SKILL.md)
+   for the sibling pattern of keeping credentials in local tooling, not
+   this repo). Edit `config/hap_outlook_cleanup.local.json`: set
+   `ortie_account` to that name, `enabled: true` on the mailbox and each
+   rule you want active, and replace the example filters with your own.
+   The file is `.gitignore`-excluded, so editing it never touches Git.
+3. `hap-outlook-cleanup daily` (or `preview`) — runs
+   `scripts/outlook_cleanup.py preview`: a read-only plan with counts per
+   rule, oldest/newest match, and protected-message counts. It also creates
+   any missing `destination_folder` under `HAP Cleanup/` for you (an empty
+   folder touches no mail, so this needs no approval) — but no message ever
+   moves. Note the printed run time.
+4. `hap-outlook-cleanup apply` — the agent reviews the same plan, asks you
+   to approve each mailbox/rule group individually, then runs
+   `scripts/outlook_cleanup.py apply-group --mailbox <id> --rule <rule id>
+   --run-time <the preview's run time> --yes` once per approved group.
+   Every message is re-verified immediately before it moves; nothing is
+   ever deleted.
 
 ## **1.9 Common validation errors**
 
@@ -274,3 +359,43 @@ pattern with a different `id`, `source_folder` and `destination_folder`
   Sent, Drafts, Deleted Items, Junk and similar system folders are rejected.
 - **Wildcard or regex in a filter** — filters are literal, case-insensitive
   text only; patterns like `*@example.com` or `news\.` are rejected.
+- **Unknown or missing `kind`** — every rule needs `kind: "messages"` or
+  `kind: "empty_folders"`; there is no default.
+- **`empty_folders` rule with a `match` object, or wrong `source_folder`** —
+  this kind requires no `match` object at all, and `source_folder` must be
+  exactly `"*"`.
+- **`empty_folders` rule missing `delete_emptied_destination_subfolders`** —
+  this boolean is required (ship it `false` unless you want reviewed
+  destination subfolders deleted once you've emptied them yourself).
+
+## **1.10 Unattended scheduling (no approval, by deliberate policy)**
+
+By default, moving mail always needs a live "yes" — `apply` asks you to
+approve each mailbox/rule group, and an unattended invocation (no answer,
+no response) always moves nothing. This is the same reason real mail
+systems don't ask for approval on every run either: a human approves the
+**policy** once (e.g. an Exchange retention rule), and the system then runs
+automatically — bounded by hard caps, fully reversible, and logged for
+review, never gated live.
+
+To get that for a mailbox here:
+
+1. Run `preview` and `apply` normally for a while first, so you trust the
+   rules' matching logic on real mail before removing the live check.
+2. Edit `config/hap_outlook_cleanup.local.json` yourself and set
+   `"unattended_ok": true` on that mailbox. This file is never touched by
+   the skill or an agent on your behalf — it's your explicit, one-time
+   policy sign-off, recorded in the file you edited.
+3. Run `python3 scripts/outlook_cleanup.py scheduled` — directly, with no
+   agent and no chat involved. It only acts on mailboxes with
+   `unattended_ok: true`; every other enabled mailbox is skipped and
+   reported, not silently applied.
+4. Every move is still capped by `max_moves_per_mailbox`, still re-verified
+   immediately beforehand, and still only ever a **move** — never a
+   delete. Instead of a live approval, you get an audit trail: one JSON
+   line per moved message in `logs/outlook_cleanup/<mailbox>.jsonl`
+   (git-ignored, like the rest of `logs/`), so you can review what moved
+   after the fact.
+5. Wiring `scheduled` into an actual cron job or launchd agent is up to
+   you — this skill doesn't install one, and doesn't touch HAP's existing
+   daily routine to do it.
