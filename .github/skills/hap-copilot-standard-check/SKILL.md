@@ -43,6 +43,7 @@ Re-read the latest current files before giving a verdict:
 - durable user instructions are captured in skills and in the `hap-architecture` requirements register, and `python3 -B src/architecture_refs.py` passes
 - the retired `.github/prompts/` directory is absent and reusable workflows live in skills
 - instructions live in the right scoped file
+- new HAP chat sessions default to Fusion and Standard; session-only manual overrides remain intact
 - docs stay short, current, and readable
 - skills are reusable and action-oriented
 - agents are clearly scoped

@@ -310,6 +310,12 @@ User requests, newest last, with where each one is captured:
     emptied source folder - same re-verify-before-delete, same
     soft-delete-to-Deleted-Items guarantee, never the `HAP Cleanup` root.
     Captured in `hap-outlook-cleanup` 1.3 step 3, 1.4, and 1.10 step 6.
+51. **Fusion and Standard Copilot session defaults** — 2026-12-09: use Fusion
+    and Standard as the defaults for new HAP chat sessions. Preserve each
+    session's manually selected model and reasoning level; when there is no
+    manual override, reset the next new session to Fusion and Standard.
+    Captured in `.github/copilot-instructions.md` 1.8 and
+    `hap-copilot-standard-check` 1.5.
 
 ## **1.6 Guardrails**
 

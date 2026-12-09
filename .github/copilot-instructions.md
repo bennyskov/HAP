@@ -63,3 +63,9 @@ Do not recreate the retired `.github/prompts/` directory; migrate needed legacy 
 - Project docs: `*.document.md`
 
 Use these standard file types before creating ad hoc JSON or custom one-off structures.
+
+## **1.8 Copilot session defaults**
+
+- Use the Fusion model and Standard reasoning level as the defaults for new HAP chat sessions.
+- Preserve a model or reasoning-level override the user manually selects for that chat session.
+- If the user has not manually set an override for a session, reset both defaults to Fusion and Standard for the next new session.
