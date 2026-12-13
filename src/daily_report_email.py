@@ -53,7 +53,7 @@ DETAILS = {
     },
     "backup": {
         "OK": "The backup checks passed.",
-        "WARN": "A backup check needs attention; a Time Machine start does not confirm completion.",
+        "WARN": "A backup check needs attention; Time Machine status does not verify individual files.",
         "ERROR": "At least one backup action failed; see the backup dashboard and local cron summary.",
     },
     "standard": {

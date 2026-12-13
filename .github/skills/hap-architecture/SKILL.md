@@ -322,6 +322,13 @@ User requests, newest last, with where each one is captured:
     an actual compatible fresh-install baseline when available and flag review
     clues without assuming software is obsolete. Captured in
     `hap-mac-software-audit` 1.2 step 1 and `src/mac_software_audit.py`.
+53. **Uncompressed backup copy and Time Machine check** — 2026-12-12:
+    replace repeated full ZIP creation with an incremental uncompressed copy
+    of the backup volume on the second drive; retain existing ZIPs. Check
+    Time Machine status and the latest completed backup without starting it.
+    This supersedes the manual start and ZIP behavior in items 2 and 13.
+    Captured in `hap-daily-backup` 1.3 steps 1 and 4, and
+    `hap-daily-routine` 1.3.1 step 3.
 
 ## **1.6 Guardrails**
 

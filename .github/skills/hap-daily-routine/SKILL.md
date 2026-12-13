@@ -16,7 +16,7 @@ Repos currently covered: `HAP`, `BUD`, `STRM`. Add new sibling projects to this 
 Each existing skill has a narrow job and should stay that way:
 
 - `hap-maintenance` updates software and checks framework alignment — it does not touch subprojects or git remotes.
-- `hap-daily-backup` starts Time Machine, copies changed iCloud files to the external disk, and writes the backup dashboard.
+- `hap-daily-backup` checks Time Machine, copies changed files to the external disks, and writes the backup dashboard.
 - `hap-architecture` captures user instructions into skills, keeps the home page, architecture page and requirements register current, and describes how to reestablish HAP and its subprojects.
 - `hap-copilot-standard-check` is read-only verification — it does not fix anything or touch other repos.
 - `hap-propagate-standard` pushes shared `.github` files into subprojects — it does not run software updates or commit/push.
@@ -82,11 +82,13 @@ None of them, individually or combined, cover "is there uncommitted or unpushed 
    1.6.5 step 1 (Homebrew maintenance). Report its status separately and
    proceed even if upgrades fail or are deferred. Then invoke
    [hap-daily-backup](../hap-daily-backup/SKILL.md) before the remaining checks. It first
-   requests a manual Time Machine backup, then copies new/touched iCloud
+   checks Time Machine without starting it, then copies new/touched iCloud
    `PRIVAT` files to the mounted external destination defined by that skill,
    and always generates `www/status_report_backup.html` when the backup steps
    fail or succeed.
-   Report its per-section status; a queued/running backup is not completed.
+   It also updates the uncompressed second copy of the backup volume. Allow up
+   to 12 hours for the first large copy; report timeouts and resume on a later
+   run. Report per-section status; a running backup is not completed.
    Continue independent checks after errors, without retrying backup actions.
 
 4. **Git status sweep** — for each repo in **1.1**:
@@ -238,7 +240,7 @@ Return a short routine report:
 - Tier run (daily / periodic).
 - Disk cleanup result (eligible/deleted files, allocated MiB, skipped entries, errors).
 - Pre-backup Homebrew maintenance result and any deferred upgrades.
-- Backup result and path to `www/status_report_backup.html`, including Time Machine's request/current state and file-copy counts.
+- Backup result and path to `www/status_report_backup.html`, including Time Machine's current state and file-copy counts.
 - Per-repo git status (clean / dirty / ahead / behind / no remote).
 - Per-repo commit identifier, push result, and blocked or skipped sync reason
   for the opening pass and any later sync.
@@ -309,6 +311,6 @@ Return a short routine report:
    use `hermes cron run <job-id>` once. Check the new row in
    `hermes cron runs <job-id>`, its script output, both dashboard timestamps,
    and the report's receipt in the configured mailbox. A scheduled job, an
-   accepted Time Machine request, and a successful mail send are not proof
+   running Time Machine backup, and a successful mail send are not proof
    of run completion, backup completion, or inbox delivery, respectively.
    Do not retry destructive steps or send a duplicate email automatically.

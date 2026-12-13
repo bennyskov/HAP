@@ -2,12 +2,11 @@ import contextlib
 import io
 import json
 import os
-import stat
 import subprocess
 import sys
 import tempfile
 import unittest
-import zipfile
+from datetime import datetime, timedelta
 from pathlib import Path
 from unittest.mock import call, patch
 
@@ -136,7 +135,7 @@ class FileBackupTests(unittest.TestCase):
 
 
 class ArchiveTests(unittest.TestCase):
-    def test_should_archive_nested_hidden_entries_and_retain_latest_five(self) -> None:
+    def test_should_incrementally_copy_tree_without_deleting_old_entries_or_zips(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory).resolve()
             source, volume = root / "source", root / "volume"
@@ -151,21 +150,27 @@ class ArchiveTests(unittest.TestCase):
             (source / ".hidden" / ".nested").write_text("included")
             (source / ".hidden" / ".Trashes").mkdir()
             (source / "empty").mkdir()
-            old_file = source / "old"
-            old_file.write_text("old")
-            os.utime(old_file, (1, 1))
+            (source / "file").write_text("first")
             destination = volume / "archives"
+            previous_zip = volume / "old.zip"
+            previous_zip.write_bytes(b"retain")
             with patch("src.daily_backup.os.path.ismount", return_value=True):
-                for _ in range(6):
-                    self.assertEqual(archive_backup(source, destination, volume).status, STATUS_OK)
-            archives = sorted(destination.glob("*.zip"))
-            self.assertEqual(len(archives), 5)
-            with zipfile.ZipFile(archives[-1]) as archive:
-                self.assertEqual(set(archive.namelist()), {
-                    ".hidden/", ".hidden/.nested", ".hidden/.Trashes/", "empty/", "old",
-                })
-                self.assertEqual(archive.read(".hidden/.nested"), b"included")
-                self.assertEqual(archive.getinfo("old").date_time[0], 1980)
+                first = archive_backup(source, destination, volume)
+                (destination / "keep").write_text("retained")
+                second = archive_backup(source, destination, volume)
+                (source / "file").write_text("changed")
+                third = archive_backup(source, destination, volume)
+            self.assertEqual([first.status, second.status, third.status], [STATUS_OK] * 3)
+            self.assertEqual({row.label: row.value for row in second.rows}["Copied entries"], "0")
+            self.assertEqual({row.label: row.value for row in third.rows}["Copied entries"], "1")
+            self.assertEqual((destination / "file").read_text(), "changed")
+            self.assertEqual((destination / ".hidden" / ".nested").read_text(), "included")
+            self.assertTrue((destination / ".hidden" / ".Trashes").is_dir())
+            self.assertTrue((destination / "empty").is_dir())
+            self.assertFalse((destination / ".skip").exists())
+            self.assertFalse((destination / ".Trashes").exists())
+            self.assertEqual((destination / "keep").read_text(), "retained")
+            self.assertEqual(previous_zip.read_bytes(), b"retain")
 
     def test_should_preserve_symlinks_without_following_them(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -182,13 +187,17 @@ class ArchiveTests(unittest.TestCase):
             with patch("src.daily_backup.os.path.ismount", return_value=True):
                 result = archive_backup(source, destination, volume)
             self.assertEqual(result.status, STATUS_OK)
-            with zipfile.ZipFile(next(destination.glob("*.zip"))) as archive:
-                self.assertEqual(set(archive.namelist()), {"directory-link", "file-link"})
-                for name, target in (("directory-link", outside), ("file-link", outside / "private")):
-                    self.assertTrue(stat.S_ISLNK(archive.getinfo(name).external_attr >> 16))
-                    self.assertEqual(os.fsdecode(archive.read(name)), str(target))
+            for name, target in (("directory-link", outside), ("file-link", outside / "private")):
+                self.assertTrue((destination / name).is_symlink())
+                self.assertEqual(os.readlink(destination / name), str(target))
+            (source / "file-link").unlink()
+            (source / "file-link").symlink_to(outside / "new")
+            with patch("src.daily_backup.os.path.ismount", return_value=True):
+                result = archive_backup(source, destination, volume)
+            self.assertEqual(result.status, STATUS_OK)
+            self.assertEqual(os.readlink(destination / "file-link"), str(outside / "new"))
 
-    def test_should_keep_previous_archives_when_source_has_special_file(self) -> None:
+    def test_should_report_special_files_without_deleting_previous_copy(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory).resolve()
             source, volume = root / "source", root / "volume"
@@ -197,10 +206,43 @@ class ArchiveTests(unittest.TestCase):
             destination = volume / "archives"
             with patch("src.daily_backup.os.path.ismount", return_value=True):
                 self.assertEqual(archive_backup(source, destination, volume).status, STATUS_OK)
-                previous = list(destination.iterdir())
+                (destination / "previous").write_text("keep")
                 os.mkfifo(source / "pipe")
                 self.assertEqual(archive_backup(source, destination, volume).status, STATUS_ERROR)
-            self.assertEqual(list(destination.iterdir()), previous)
+            self.assertEqual((destination / "previous").read_text(), "keep")
+
+    def test_should_reject_symlinked_destination_parent(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            source, volume, outside = root / "source", root / "volume", root / "outside"
+            source.mkdir()
+            volume.mkdir()
+            outside.mkdir()
+            (source / "folder").mkdir()
+            (source / "folder" / "file").write_text("secret")
+            destination = volume / "copy"
+            destination.mkdir()
+            (destination / "folder").symlink_to(outside, target_is_directory=True)
+            with patch("src.daily_backup.os.path.ismount", return_value=True):
+                result = archive_backup(source, destination, volume)
+            self.assertEqual(result.status, STATUS_ERROR)
+            self.assertFalse((outside / "file").exists())
+
+    def test_should_keep_previous_file_if_replacement_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            source, volume = root / "source", root / "volume"
+            source.mkdir()
+            volume.mkdir()
+            destination = volume / "copy"
+            (source / "file").write_text("original")
+            with patch("src.daily_backup.os.path.ismount", return_value=True):
+                self.assertEqual(archive_backup(source, destination, volume).status, STATUS_OK)
+                (source / "file").write_text("changed")
+                with patch("src.daily_backup.os.replace", side_effect=OSError("disk error")):
+                    result = archive_backup(source, destination, volume)
+            self.assertEqual(result.status, STATUS_ERROR)
+            self.assertEqual((destination / "file").read_text(), "original")
 
     def test_should_not_create_archive_when_volume_is_unmounted(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -327,34 +369,75 @@ class ICloudOnlyTests(unittest.TestCase):
 
 
 class TimeMachineTests(unittest.TestCase):
-    def test_should_start_manually_then_verify_running_and_latest_backup(self) -> None:
+    def test_should_check_destination_running_state_and_recent_backup_without_starting(self) -> None:
+        latest = datetime.now().strftime("/backup/%Y-%m-%d-%H%M%S.backup")
         with patch("src.daily_backup._tmutil", side_effect=[
-            "", "Running = 1; BackupPhase = Copying;", "/Volumes/backup/completed-backup",
+            "destination", "Running = 1; BackupPhase = Copying;", latest,
         ]) as command:
-            result = time_machine(start=True)
-        self.assertEqual(command.call_args_list, [call("startbackup"), call("status"), call("latestbackup")])
+            result = time_machine()
+        self.assertEqual(command.call_args_list, [call("destinationinfo"), call("status"), call("latestbackup")])
         self.assertEqual(result.status, STATUS_WARN)
         self.assertTrue(any(row.label == "Current state" and "Running" in row.value for row in result.rows))
 
-    def test_should_report_start_failure_and_still_check_status(self) -> None:
+    def test_should_report_destination_failure_and_still_check_status(self) -> None:
         with patch("src.daily_backup._tmutil", side_effect=[
             RuntimeError("not authorized"), "Running = 0;", "/Volumes/backup/previous",
         ]) as command:
-            result = time_machine(start=True)
+            result = time_machine()
         self.assertEqual((result.status, command.call_count), (STATUS_ERROR, 3))
 
-    def test_should_not_start_in_status_only_and_reject_unknown_status(self) -> None:
-        with patch("src.daily_backup._tmutil", side_effect=["unknown output", RuntimeError("no backup")]) as command:
-            result = time_machine(start=False)
-        self.assertEqual(command.call_args_list, [call("status"), call("latestbackup")])
+    def test_should_reject_unknown_status(self) -> None:
+        with patch("src.daily_backup._tmutil", side_effect=["destination", "unknown output", RuntimeError("no backup")]) as command:
+            result = time_machine()
+        self.assertEqual(command.call_args_list, [call("destinationinfo"), call("status"), call("latestbackup")])
         self.assertEqual(result.status, STATUS_ERROR)
+
+    def test_should_warn_when_latest_backup_is_old_or_unparseable(self) -> None:
+        old = (datetime.now() - timedelta(days=3)).strftime("/backup/%Y-%m-%d-%H%M%S.backup")
+        for latest in (old, "/backup/unknown"):
+            with self.subTest(latest=latest), patch(
+                "src.daily_backup._tmutil", side_effect=["destination", "Running = 0;", latest]
+            ):
+                self.assertEqual(time_machine().status, STATUS_WARN)
+
+    def test_should_verify_an_accessible_sample_in_latest_backup(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            repo = root / "repo"
+            latest = root / datetime.now().strftime("%Y-%m-%d-%H%M%S.backup")
+            sample = latest / repo.relative_to("/") / "src" / "status_report.py"
+            sample.parent.mkdir(parents=True)
+            sample.write_text("sample")
+            with patch("src.daily_backup.REPO_ROOT", repo), patch(
+                "src.daily_backup._tmutil", side_effect=["destination", "Running = 0;", str(latest), ""]
+            ) as command:
+                result = time_machine()
+            self.assertEqual(result.status, STATUS_OK)
+            self.assertEqual(command.call_args_list[-1], call("verifychecksums", str(sample)))
+            self.assertEqual({row.label: row.value for row in result.rows}["Sample file verification"], "Checksum verified")
+
+    def test_should_warn_when_sample_checksum_verification_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            repo = root / "repo"
+            latest = root / datetime.now().strftime("%Y-%m-%d-%H%M%S.backup")
+            sample = latest / repo.relative_to("/") / "src" / "status_report.py"
+            sample.parent.mkdir(parents=True)
+            sample.write_text("sample")
+            with patch("src.daily_backup.REPO_ROOT", repo), patch(
+                "src.daily_backup._tmutil",
+                side_effect=["destination", "Running = 0;", str(latest), RuntimeError("checksum failed")],
+            ):
+                result = time_machine()
+            self.assertEqual(result.status, STATUS_WARN)
+            self.assertTrue(any("checksum failed" in row.value for row in result.rows))
 
     def test_should_surface_actual_command_failure(self) -> None:
         failure = subprocess.CompletedProcess(["tmutil"], 1, "", "not authorized")
         with patch("src.daily_backup.subprocess.run", return_value=failure) as command:
-            result = time_machine(start=True)
+            result = time_machine()
         self.assertEqual(result.status, STATUS_ERROR)
-        self.assertEqual(command.call_args_list[0].args[0], ["/usr/bin/tmutil", "startbackup"])
+        self.assertEqual(command.call_args_list[0].args[0], ["/usr/bin/tmutil", "destinationinfo"])
 
 
 class BackupDashboardTests(unittest.TestCase):
@@ -392,7 +475,7 @@ class BackupDashboardTests(unittest.TestCase):
                 result = main(["--output", str(output)])
             dashboard = output.read_text()
         self.assertEqual(result, 1)
-        tm.assert_called_once_with(start=True)
+        tm.assert_called_once_with()
         self.assertTrue(files.call_args.kwargs["apply"])
         archive.assert_called_once()
         offload.assert_not_called()
@@ -447,7 +530,7 @@ class BackupDashboardTests(unittest.TestCase):
                 result = main(["--status-only", "--output", str(output)])
             self.assertTrue(output.is_file())
         self.assertEqual(result, 0)
-        tm.assert_called_once_with(start=False)
+        tm.assert_called_once_with()
         self.assertFalse(files.call_args.kwargs["apply"])
         archive.assert_not_called()
         offload.assert_not_called()

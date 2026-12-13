@@ -1,7 +1,7 @@
-"""Start Time Machine, copy iCloud files, archive the backup, and make safe files cloud-only.
+"""Check Time Machine, copy backup files, and make safe files cloud-only.
 
 Run from HAP: python3 -B -m src.daily_backup
-Use --status-only to generate a dashboard without starting, copying, archiving, or evicting.
+Use --status-only to generate a dashboard without copying or evicting.
 Default output: www/status_report_backup.html (generated, never commit it).
 """
 
@@ -12,14 +12,11 @@ import hashlib
 import json
 import os
 import re
-import shutil
 import stat
 import subprocess
 import sys
 import tempfile
-import time
-import zipfile
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from src.status_report import Section, STATUS_ERROR, STATUS_LABEL, STATUS_OK, STATUS_WARN, render_html, worst
@@ -30,8 +27,7 @@ BACKUP_VOLUME = Path("/Volumes/Storage 5 TB ( shared with time-machine )")
 DEFAULT_DESTINATION = BACKUP_VOLUME / "PRIVAT"
 DEFAULT_OUTPUT = REPO_ROOT / "www" / "status_report_backup.html"
 ARCHIVE_VOLUME = Path("/Volumes/Virtuel Machines & Photos ( 1 TB - SSD )")
-ARCHIVE_DESTINATION = ARCHIVE_VOLUME / "zip-archive-of-backup-shared"
-ARCHIVE_PATTERN = re.compile(r"backup-shared-\d{8}-\d{6}-\d{6}-[a-z0-9_]{8}\.zip")
+ARCHIVE_DESTINATION = ARCHIVE_VOLUME / "backup-shared-copy"
 ARCHIVE_EXCLUDED_ROOT_DIRS = {".Trashes", ".TemporaryItems", ".DocumentRevisions-V100"}
 ICLOUD_HELPER = REPO_ROOT / "src" / "icloud_eviction.swift"
 
@@ -48,16 +44,18 @@ def _tmutil(*arguments: str) -> str:
     return result.stdout
 
 
-def time_machine(*, start: bool) -> Section:
-    section = Section("Time Machine", STATUS_OK, note="A start request is not proof of a completed backup.")
-    if start:
-        try:
-            _tmutil("startbackup")
-            section.add("Manual start", "Request accepted")
-        except (OSError, subprocess.SubprocessError, RuntimeError) as exc:
-            section.add("Manual start", str(exc), STATUS_ERROR, "Time Machine could not be started")
-    else:
-        section.add("Manual start", "Not requested (status-only)", STATUS_WARN, "No backup started by this invocation")
+def time_machine() -> Section:
+    section = Section(
+        "Time Machine", STATUS_OK,
+        note="One sample cannot prove all files are present, current, or recoverable.",
+    )
+    section.add("Backup action", "Not requested", STATUS_OK, "HAP did not start a backup")
+    try:
+        if not _tmutil("destinationinfo").strip():
+            raise RuntimeError("No Time Machine destination was reported")
+        section.add("Destination", "Configured")
+    except (OSError, subprocess.SubprocessError, RuntimeError) as exc:
+        section.add("Destination", str(exc), STATUS_ERROR, "Unable to verify Time Machine destination")
     try:
         output = _tmutil("status")
         running = re.search(r"\bRunning\s*=\s*([01])\s*;", output)
@@ -71,8 +69,8 @@ def time_machine(*, start: bool) -> Section:
             )
         else:
             section.add(
-                "Current state", "Idle", STATUS_WARN,
-                "No backup is currently running; a start request may still be queued",
+                "Current state", "Idle", STATUS_OK,
+                "No backup is currently running",
             )
     except (OSError, subprocess.SubprocessError, RuntimeError) as exc:
         section.add("Current state", str(exc), STATUS_ERROR, "Unable to verify Time Machine status")
@@ -80,9 +78,40 @@ def time_machine(*, start: bool) -> Section:
         latest = _tmutil("latestbackup").strip()
         if not latest:
             raise RuntimeError("tmutil latestbackup returned no completed backup")
-        section.add("Latest completed backup", latest)
+        match = re.search(r"(\d{4}-\d{2}-\d{2}-\d{6})\.backup(?:/|$)", latest)
+        try:
+            completed = datetime.strptime(match.group(1), "%Y-%m-%d-%H%M%S") if match else None
+        except ValueError:
+            completed = None
+        age = datetime.now() - completed if completed else None
+        if age is None or age < -timedelta(minutes=5) or age > timedelta(hours=48):
+            section.add("Latest completed backup", latest, STATUS_WARN, "Backup date is unavailable, in the future, or over 48 hours old")
+        else:
+            section.add("Latest completed backup", latest)
+        if not Path(latest).is_absolute():
+            raise RuntimeError("Latest backup path is not absolute")
+        sample = (REPO_ROOT / "src" / "status_report.py").relative_to("/")
+        checked = False
+        for prefix in (Path(), Path("System/Volumes/Data")):
+            candidate = Path(latest) / prefix / sample
+            try:
+                info = candidate.stat()
+            except (FileNotFoundError, NotADirectoryError):
+                continue
+            if not stat.S_ISREG(info.st_mode):
+                raise RuntimeError("Time Machine sample is not a regular file")
+            output = _tmutil("verifychecksums", str(candidate)).strip()
+            if output:
+                raise RuntimeError(f"Time Machine checksum verification reported: {output}")
+            section.add("Sample file verification", "Checksum verified", STATUS_OK,
+                        "One repository file in the latest backup; not a full restore test")
+            checked = True
+            break
+        if not checked:
+            section.add("Sample file verification", "Unavailable", STATUS_WARN,
+                        "The latest backup or sample file is not accessible; no file checksum was verified")
     except (OSError, subprocess.SubprocessError, RuntimeError) as exc:
-        section.add("Latest completed backup", str(exc), STATUS_WARN, "No completed backup could be verified")
+        section.add("Backup verification", str(exc), STATUS_WARN, "Time Machine backup or sample could not be verified")
     return section
 
 
@@ -216,30 +245,8 @@ def copy_changed_files(source: Path, destination: Path, volume: Path, *, apply: 
     return section
 
 
-def _archive_symlink(archive: zipfile.ZipFile, path: Path, source: Path) -> None:
-    before = path.stat(follow_symlinks=False)
-    if not stat.S_ISLNK(before.st_mode):
-        raise OSError("Archive entry changed while reading a symbolic link")
-    target = os.readlink(path)
-    if _identity(path.stat(follow_symlinks=False)) != _identity(before):
-        raise OSError("Symbolic link changed during archiving")
-    timestamp = time.localtime(before.st_mtime)
-    year = min(2107, max(1980, timestamp.tm_year))
-    date_time = (
-        (1980, 1, 1, 0, 0, 0) if timestamp.tm_year < 1980 else
-        (2107, 12, 31, 23, 59, 58) if timestamp.tm_year > 2107 else
-        (year, timestamp.tm_mon, timestamp.tm_mday, timestamp.tm_hour, timestamp.tm_min, timestamp.tm_sec)
-    )
-    info = zipfile.ZipInfo(path.relative_to(source).as_posix(), date_time)
-    info.create_system = 3
-    info.external_attr = before.st_mode << 16
-    info.compress_type = zipfile.ZIP_DEFLATED
-    archive.writestr(info, os.fsencode(target))
-
-
 def archive_backup(source: Path, destination: Path, volume: Path) -> Section:
-    section = Section("Backup shared archive", STATUS_OK)
-    temporary: Path | None = None
+    section = Section("Backup shared copy", STATUS_OK, note="Incremental file tree; destination-only entries are retained, not historical versions.")
     try:
         for path in (source, destination, volume):
             _reject_symlinks(path)
@@ -249,88 +256,76 @@ def archive_backup(source: Path, destination: Path, volume: Path) -> Section:
             raise ValueError("Archive destination must be inside its mounted volume")
         if destination.is_relative_to(source) or source.is_relative_to(destination):
             raise ValueError("Archive source and destination must not overlap")
-        destination.mkdir(parents=True, exist_ok=True)
-        _reject_symlinks(destination)
-        prefix = datetime.now().strftime("backup-shared-%Y%m%d-%H%M%S-%f-")
-        fd, name = tempfile.mkstemp(prefix=prefix, suffix=".partial", dir=destination)
-        temporary = Path(name)
-        with os.fdopen(fd, "w+b") as output:
-            with zipfile.ZipFile(
-                output, "w", compression=zipfile.ZIP_DEFLATED, allowZip64=True,
-                strict_timestamps=False,
-            ) as archive:
-                def scan_error(exc: OSError) -> None:
-                    raise exc
+        copied = unchanged = copied_bytes = 0
 
-                for directory, directories, files in os.walk(source, followlinks=False, onerror=scan_error):
-                    parent = Path(directory)
-                    if parent == source:
-                        directories[:] = [name for name in directories if name not in ARCHIVE_EXCLUDED_ROOT_DIRS]
-                    for entry in directories[:]:
-                        folder = parent / entry
-                        if folder.is_symlink():
-                            _archive_symlink(archive, folder, source)
-                            directories.remove(entry)
-                        else:
-                            archive.write(folder, folder.relative_to(source).as_posix() + "/")
-                    for entry in files:
-                        if parent == source and entry.startswith("."):
+        def scan_error(exc: OSError) -> None:
+            raise exc
+
+        for directory, directories, files in os.walk(source, followlinks=False, onerror=scan_error):
+            if not os.path.ismount(source) or not os.path.ismount(volume):
+                raise OSError("A backup volume disconnected during copying")
+            parent = Path(directory)
+            _reject_symlinks(parent)
+            target_parent = destination / parent.relative_to(source)
+            _reject_symlinks(target_parent)
+            target_parent.mkdir(parents=True, exist_ok=True)
+            if parent == source:
+                directories[:] = [name for name in directories if name not in ARCHIVE_EXCLUDED_ROOT_DIRS]
+                files = [name for name in files if not name.startswith(".")]
+            for entry in directories[:] + files:
+                path = parent / entry
+                target = target_parent / entry
+                info = path.stat(follow_symlinks=False)
+                if stat.S_ISLNK(info.st_mode):
+                    if entry in directories:
+                        directories.remove(entry)
+                    link = os.readlink(path)
+                    if _identity(path.stat(follow_symlinks=False)) != _identity(info):
+                        raise OSError("Symbolic link changed during copying")
+                    if target.is_symlink():
+                        if os.readlink(target) == link:
+                            unchanged += 1
                             continue
-                        path = parent / entry
-                        mode = path.stat(follow_symlinks=False).st_mode
-                        if stat.S_ISLNK(mode):
-                            _archive_symlink(archive, path, source)
+                    elif target.exists():
+                        raise ValueError(f"Destination conflicts with symbolic link: {target}")
+                    fd, name = tempfile.mkstemp(prefix=".hap-link-", dir=target_parent)
+                    os.close(fd)
+                    temporary = Path(name)
+                    try:
+                        temporary.unlink()
+                        os.symlink(link, temporary)
+                        if _identity(path.stat(follow_symlinks=False)) != _identity(info):
+                            raise OSError("Symbolic link changed during copying")
+                        if not os.path.ismount(source) or not os.path.ismount(volume):
+                            raise OSError("A backup volume disconnected during copying")
+                        os.replace(temporary, target)
+                    finally:
+                        temporary.unlink(missing_ok=True)
+                    copied += 1
+                elif stat.S_ISDIR(info.st_mode):
+                    _reject_symlinks(target)
+                    target.mkdir(exist_ok=True)
+                elif stat.S_ISREG(info.st_mode):
+                    _reject_symlinks(target)
+                    if target.exists():
+                        previous = target.stat()
+                        if not stat.S_ISREG(previous.st_mode):
+                            raise ValueError(f"Destination conflicts with regular file: {target}")
+                        if (info.st_size, info.st_mtime_ns) == (previous.st_size, previous.st_mtime_ns):
+                            unchanged += 1
                             continue
-                        if not stat.S_ISREG(mode):
-                            raise ValueError("Archive source contains a non-regular file")
-                        source_fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
-                        with os.fdopen(source_fd, "rb") as original:
-                            before = os.fstat(original.fileno())
-                            if not stat.S_ISREG(before.st_mode):
-                                raise ValueError("Archive source contains a non-regular file")
-                            info = zipfile.ZipInfo.from_file(
-                                path, path.relative_to(source).as_posix(), strict_timestamps=False
-                            )
-                            info.compress_type = zipfile.ZIP_DEFLATED
-                            with archive.open(info, "w", force_zip64=True) as member:
-                                shutil.copyfileobj(original, member, length=1024 * 1024)
-                            if (
-                                _identity(os.fstat(original.fileno())) != _identity(before)
-                                or _identity(path.stat(follow_symlinks=False)) != _identity(before)
-                            ):
-                                raise OSError("Archive source changed during copying")
-            output.flush()
-            os.fsync(output.fileno())
-            output.seek(0)
-            with zipfile.ZipFile(output) as archive:
-                if archive.testzip() is not None:
-                    raise OSError("Archive verification failed")
-        if not os.path.ismount(source) or not os.path.ismount(volume):
-            raise OSError("A backup volume disconnected during archiving")
-        _reject_symlinks(destination)
-        final = temporary.with_suffix(".zip")
-        os.replace(temporary, final)
-        temporary = None
-        archives = sorted(
-            (p for p in destination.iterdir() if ARCHIVE_PATTERN.fullmatch(p.name) and not p.is_symlink() and p.is_file()),
-            key=lambda p: p.name,
-            reverse=True,
-        )
-        for old in archives[5:]:
-            if not os.path.ismount(volume):
-                raise OSError("Archive volume disconnected during retention")
-            _reject_symlinks(old)
-            old.unlink()
-        section.add("Archive", str(final))
-        section.add("Retained archives", str(min(len(archives), 5)))
-    except (OSError, ValueError, zipfile.BadZipFile, zipfile.LargeZipFile) as exc:
-        section.add("Archive error", str(exc), STATUS_ERROR, "Archive or retention did not complete")
-    finally:
-        if temporary is not None:
-            try:
-                temporary.unlink(missing_ok=True)
-            except OSError as exc:
-                section.add("Cleanup error", str(exc), STATUS_ERROR, "Incomplete archive could not be removed")
+                    copied_bytes += _copy_file(path, target, volume)
+                    if not os.path.ismount(source):
+                        raise OSError("Source volume disconnected during copying")
+                    copied += 1
+                else:
+                    raise ValueError(f"Backup source contains a special file: {path}")
+        section.add("Copy destination", str(destination))
+        section.add("Copied entries", str(copied))
+        section.add("Unchanged entries", str(unchanged))
+        section.add("Copied MiB", f"{copied_bytes / (1024 * 1024):.2f}")
+    except (OSError, ValueError) as exc:
+        section.add("Copy error", str(exc), STATUS_ERROR, "Backup shared copy is incomplete")
     return section
 
 
@@ -463,7 +458,7 @@ def main(argv: list[str] | None = None) -> int:
     if os.geteuid() == 0:
         parser.error("Run as your normal user; do not use sudo")
     sections = [
-        time_machine(start=not args.status_only),
+        time_machine(),
         copy_changed_files(DEFAULT_SOURCE, DEFAULT_DESTINATION, BACKUP_VOLUME, apply=not args.status_only),
     ]
     dashboard_error = False
@@ -483,7 +478,7 @@ def main(argv: list[str] | None = None) -> int:
         sections.append(archive)
         if dashboard_error or any(section.status == STATUS_ERROR for section in sections):
             skipped = Section("iCloud-only storage", STATUS_ERROR)
-            skipped.add("Action", "Not run", STATUS_ERROR, "A preceding backup, archive, or dashboard failed")
+            skipped.add("Action", "Not run", STATUS_ERROR, "A preceding backup, copy, or dashboard failed")
             sections.append(skipped)
         else:
             sections.append(make_icloud_only(DEFAULT_SOURCE, DEFAULT_DESTINATION, BACKUP_VOLUME))

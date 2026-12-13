@@ -41,9 +41,12 @@ mode, missing sources/unmounted disks, symlink and placeholder handling,
 atomic-copy failures, changing sources, explicit command errors, and dashboard
 generation after a failed backup. The backup dashboard's default output path and
 the existing workspace dashboard's default title and heading are also covered.
-ZIP tests cover top-level dot-file and protected-directory exclusion, nested hidden entries, empty
-folders, old timestamps, five-archive retention, symlink preservation, special
-file failures, unmounted volumes, and command failure reporting.
+Second-copy tests cover incremental new and changed files, retained destination
+entries and ZIPs, top-level exclusions, nested hidden entries, empty folders,
+symlink preservation and conflicts, special files, and unmounted volumes.
+Time Machine tests check destination, running state, backup recency, and
+sample-checksum success or failure without starting a backup; they do not
+assert integrity of all files.
 The iCloud-only step uses mocked iCloud operations and temporary files to check
 backup verification, unsafe or changed files, failure gating, and status-only
 behavior. A macOS helper test checks that ordinary local files are never evicted;

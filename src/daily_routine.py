@@ -290,13 +290,15 @@ def main() -> int:
     cleanup, _ = run_step("Disk cleanup", [*python, "scripts/disk_cleanup.py", "--apply"],
                           timeout=180, summary_prefixes=("APPLY: ",))
     maintenance, maintenance_summary = maintain_homebrew()
-    backup, _ = run_step("Backup", [*python, "-m", "src.daily_backup"], timeout=2700, reports=True,
+    backup, _ = run_step("Backup", [*python, "-m", "src.daily_backup"], timeout=43200, reports=True,
                          summary_prefixes=(
                              "Backup dashboard written to ",
-                             "  Manual start: Request accepted",
                              "  Current state: Running", "  Current state: Idle",
+                             "  Latest completed backup: ",
+                             "  Sample file verification: ", "  Backup verification: ",
                              "  Copy action: ", "  Changed or new files: ", "  Copied files: ", "  Unchanged files: ",
-                             "  Retained archives: ", "  Already cloud-only: ", "  Eviction requests accepted: ",
+                             "  Copied entries: ", "  Unchanged entries: ",
+                             "  Already cloud-only: ", "  Eviction requests accepted: ",
                          ))
     sweep_git(projects)
     standard = check_standard(projects)

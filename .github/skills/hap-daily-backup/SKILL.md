@@ -1,6 +1,6 @@
 ---
 name: hap-daily-backup
-description: Back up iCloud PRIVAT, archive the backup volume, and safely make eligible files iCloud-only.
+description: Back up iCloud PRIVAT, copy the backup volume, and safely make eligible files iCloud-only.
 ---
 
 # **1. Skill Instructions**
@@ -23,8 +23,8 @@ only invokes it.
   Never create a replacement volume directory on the internal disk or fall back
   to another destination.
 - Time Machine must already have a destination configured.
-- Archive destination:
-  `/Volumes/Virtuel Machines & Photos ( 1 TB - SSD )/zip-archive-of-backup-shared/`.
+- Second uncompressed copy destination:
+  `/Volumes/Virtuel Machines & Photos ( 1 TB - SSD )/backup-shared-copy/`.
   The `Virtuel Machines & Photos ( 1 TB - SSD )` volume must already be mounted.
 - Step 5 requires the macOS Swift command-line tools and Foundation.
 
@@ -38,14 +38,14 @@ python3 -B -m src.daily_backup
 
 [daily_backup.py](../../../src/daily_backup.py) performs these steps in order:
 
-1. **Force a manual Time Machine start:** call `/usr/bin/tmutil startbackup`
-   without `--auto`, then query status and the latest completed backup.
-   This bypasses waiting for the scheduled run, not macOS permissions or an
-   unavailable destination. Do not stop/restart an already-running backup.
-   The request is non-blocking: accepted, queued/running, and completed are
-   distinct states. A previous completed backup does not prove this run finished.
-   If authorization or Full Disk Access is required, report the error; do not
-   collect passwords or retry with sudo.
+1. **Check Time Machine:** query the configured destination, current status,
+   and latest completed backup without starting or stopping a backup.
+   Warn if its date is unknown, in the future, or over 48 hours old.
+   When accessible, use `tmutil verifychecksums` on the backed-up HAP
+   `src/status_report.py` as a small sample; otherwise warn that no file
+   checksum was verified. One sample does not verify all files, exclusions,
+   recoverability, or future scheduling. If authorization or Full Disk
+   Access is required, report the error; do not collect passwords or use sudo.
 2. **Copy new/touched iCloud files:** recursively compare file size and
    nanosecond modification time with the corresponding external copy. Copy
    when either differs or the destination file is missing, even if the
@@ -60,34 +60,36 @@ python3 -B -m src.daily_backup
    both size and modification time are deliberately preserved are not detected.
 3. **Generate the backup dashboard**, including when either backup step fails:
    `www/status_report_backup.html`. It shows the generation timestamp, Time
-   Machine request/live state/latest completed backup, source and destination,
+   Machine destination/live state/latest completed backup, source and destination,
    pending/copied/unchanged counts, copied MiB, skips, and explicit errors.
    It is a snapshot, not a live completion monitor or persisted last-success
-   record. Never interpret "request accepted" as "backup completed". The
-   generated report is Git-visible but must never be committed.
-4. **Archive the backup shared volume:** create a dated ZIP of everything in
-   `/Volumes/Storage 5 TB ( shared with time-machine )` at
-   `/Volumes/Virtuel Machines & Photos ( 1 TB - SSD )/zip-archive-of-backup-shared/`.
+   record. The generated report is Git-visible but must never be committed.
+4. **Copy the backup shared volume:** maintain an uncompressed file tree of
+   `/Volumes/Storage 5 TB ( shared with time-machine )` in
+   `/Volumes/Virtuel Machines & Photos ( 1 TB - SSD )/backup-shared-copy/`.
+   Copy only new files or files whose size or nanosecond modification time
+   differs, staging and checksum-verifying each changed file before replacing
+   its previous copy. Preserve relative paths, file modification times, empty
+   directories, and symbolic links without following them.
+   Files use private permissions; ACLs, extended attributes and other filesystem
+   metadata are not copied. Changes that preserve both size and modification
+   time are not detected. Do not delete destination-only entries or existing ZIP
+   archives. This is a current copy, not five historical snapshots.
    Exclude top-level dot files and the top-level macOS-managed directories `.Trashes`,
    `.TemporaryItems`, and `.DocumentRevisions-V100`. Keep other dot directories
    and nested dot entries, even when a nested name matches an exclusion.
-   Do not change permissions on the excluded directories. Verify the archive before publishing it;
-   keep only the five newest archives made by this workflow. Never delete older
-   archives if creation or verification fails. Preserve symbolic links as
-   links without following them. Fail explicitly on special files,
-   inaccessible files, or a file changing during copying rather than claiming
-   a complete archive. This is not a filesystem snapshot;
+   Do not change permissions on the excluded directories. Fail explicitly on
+   special files, inaccessible files, or a file changing during copying rather
+   than claiming a complete copy. This is not a filesystem snapshot;
    concurrent additions or removals may not be captured. Require both volumes
    to be mounted; do not create a
-   fallback volume. Report archive and retention errors in the command output.
-   The dashboard is written before this step and does not show the ZIP result.
-   ZIP timestamps outside 1980–2107 are clamped to the supported range.
+   fallback volume. Report copy errors in the command output.
+   The dashboard is written before this step and does not show its result.
 5. **Make PRIVAT files iCloud-only:** after the preceding steps, use
    [icloud_eviction.swift](../../../src/icloud_eviction.swift) and Apple's
    `FileManager.evictUbiquitousItem(at:)` to remove eligible local file copies,
    not the iCloud copies or the external backups. Do not run this step if
-   Time Machine, the copy, dashboard, or ZIP reports an error. A Time Machine
-   start remains asynchronous and is not proof of completion.
+   Time Machine, either copy, or the dashboard reports an error.
    For each downloaded regular file, require an uploaded, current iCloud version
    with no active upload, download, conflict, or sync exclusion; unknown states
    are errors. Verify the current file against the external backup with SHA-256,
@@ -106,7 +108,7 @@ error; report it and continue independent daily checks, without automatic retrie
 
 ## **1.4 Status-only mode**
 
-To refresh the dashboard without starting Time Machine or copying files:
+To refresh the dashboard without copying files:
 
 ```bash
 source /Users/bennyskov/Projects/HAP/.venv/bin/activate
@@ -115,16 +117,17 @@ python3 -B -m src.daily_backup --status-only
 ```
 
 This scans metadata, checks Time Machine, and writes only the HTML dashboard;
-it does not create or prune ZIP archives or evict iCloud files.
+it does not copy files, modify ZIP archives, or evict iCloud files.
 The dashboard explicitly marks actions as not run and never claims success for
 files merely found to be pending.
 
 ## **1.5 Expected output**
 
-- Time Machine request result, current state, and latest verified completed backup.
+- Time Machine destination, current state, latest reported completed backup,
+  and sample-file checksum verification or a warning if unavailable.
 - File copy counts, bytes, skips, and errors.
 - Dashboard path and per-section OK/WARN/ERROR states.
-- ZIP archive result and retention errors.
+- Uncompressed second-copy counts and errors.
 - iCloud-only counts and errors, including any files left local.
 - Any required action: mount the disk, download cloud-only files, grant macOS
   access interactively, or retry an unstable file after it stops changing.
