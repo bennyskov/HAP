@@ -21,6 +21,7 @@ brew "pipenv"
 brew "pipx"
 brew "ripgrep"
 brew "virtualenv"
+brew "poppler"
 
 # Applications (casks)
 cask "appcleaner"
