@@ -9,7 +9,7 @@ description: Use this skill to initialize, clean, and sync a local project into 
 
 Use this skill when you want to copy a codebase into an existing repository, update a library snapshot, or align a target repo with a source directory. It helps you initialize a repo when needed, create it on GitHub if it is missing, and commit and push changes safely without overwriting sensitive data or breaking the remote history.
 
-The GitHub organization/account used here: https://github.com/bennyskov
+The GitHub organization/account used here: [bennyskov](https://github.com/bennyskov)
 
 ## **1.2 Use when**
 
