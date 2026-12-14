@@ -103,9 +103,10 @@ an unavailable catalog.
 
 [test_daily_report_email.py](test_daily_report_email.py) verifies the formatted
 self-addressed MIME message, rejects arbitrary report content, and tests
-transport failure reporting with a mock. It also checks step IDs, the six
-table columns, exact colored-bullet placement, per-status explanations, local and
-hosted dashboard links, and rejection of unsafe link values. No real mail is sent.
+transport failure reporting with a mock. It also checks step IDs, the four
+table columns, enlarged colored bullets in one status column, actionable error
+and blocked explanations, local and hosted dashboard links, and rejection of
+unsafe link values. No real mail is sent.
 
 # **6. Daily Routine Tests**
 

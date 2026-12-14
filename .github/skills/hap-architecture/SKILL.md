@@ -329,6 +329,14 @@ User requests, newest last, with where each one is captured:
     This supersedes the manual start and ZIP behavior in items 2 and 13.
     Captured in `hap-daily-backup` 1.3 steps 1 and 4, and
     `hap-daily-routine` 1.3.1 step 3.
+54. **Single larger email status indicator** — 2026-12-14: show the
+    colored status bullet in one column and make it larger. This supersedes
+    the separate color columns in item 31. Captured in `hap-daily-routine`
+    1.3.1 step 10 and `src/daily_report_email.py`.
+55. **Longer email error explanations** — 2026-12-14: provide slightly longer,
+    actionable explanations for errors and blockers without guessing their
+    causes. Captured in `hap-daily-routine` 1.3.1 step 10 and
+    `src/daily_report_email.py`.
 
 ## **1.6 Guardrails**
 

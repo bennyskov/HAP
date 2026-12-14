@@ -29,59 +29,71 @@ CHECKS = {
     "dashboard": ("1.3.1 step 8", "Workspace dashboard"),
     "applications": ("1.3.1 step 8", "Application cask audit"),
 }
-STATUS_COLUMNS = {
-    "Red": ("#c62828", {"ERROR", "BLOCKED"}),
-    "Yellow": ("#b8860b", {"WARN", "SKIPPED"}),
-    "Green": ("#15803d", {"OK"}),
+STATUS_COLORS = {
+    "ERROR": "#c62828",
+    "BLOCKED": "#c62828",
+    "WARN": "#b8860b",
+    "SKIPPED": "#b8860b",
+    "OK": "#15803d",
 }
-STATUSES = {status for _, statuses in STATUS_COLUMNS.values() for status in statuses}
+STATUSES = set(STATUS_COLORS)
 LOCAL_REPORT_URL = (Path(__file__).resolve().parents[1] / "www" / "status-report.html").as_uri()
 GIT_DETAILS = {
     "OK": "The local branch matches its upstream.",
-    "BLOCKED": "Git could not safely sync; see the local cron summary for the blocker.",
+    "BLOCKED": "Git could not safely sync this repository. Check the local cron summary for the specific "
+               "blocker, resolve it, and review the repository before the next sync.",
 }
 DETAILS = {
     **dict.fromkeys(("hap", "bud", "strm"), GIT_DETAILS),
     "cleanup": {
         "OK": "The eligible user cache cleanup finished without errors.",
-        "ERROR": "Cache cleanup did not finish cleanly; some files may have been left untouched.",
+        "ERROR": "Cache cleanup did not finish cleanly; some files may have been left untouched. "
+                 "Check the local cron summary for errors before deciding whether another cleanup is safe.",
     },
     "maintenance": {
         "OK": "No eligible Homebrew updates were pending or their upgrade commands succeeded.",
         "WARN": "Pinned, nonofficial, or unidentified updates were deferred.",
-        "ERROR": "Homebrew inventory or an upgrade failed; check the local cron summary.",
+        "ERROR": "Homebrew inventory or an upgrade failed, so some packages may remain outdated. "
+                 "Check the local cron summary for the failed operation and any required action.",
     },
     "backup": {
         "OK": "The backup checks passed.",
         "WARN": "A backup check needs attention; Time Machine status does not verify individual files.",
-        "ERROR": "At least one backup action failed; see the backup dashboard and local cron summary.",
+        "ERROR": "At least one backup action failed, so the backup cannot be considered complete. "
+                 "Check the backup dashboard and local cron summary for the affected action and required follow-up.",
     },
     "standard": {
         "OK": "Architecture references and the automated Copilot standard checks passed.",
         "WARN": "A project may be missing or out of sync with shared Copilot guidance.",
-        "ERROR": "The architecture reference check did not pass.",
+        "ERROR": "The architecture reference check did not pass, so the documented skill references "
+                 "may be inconsistent. Check the local cron summary for the reported mismatch.",
     },
     "runtime": {
         "OK": "Hermes and the local Ollama API responded without warnings.",
         "WARN": "Hermes reported a runtime warning.",
-        "ERROR": "Hermes or the local Ollama API check failed.",
+        "ERROR": "Hermes or the local Ollama API check failed, so runtime availability was not confirmed. "
+                 "Check the local cron summary and service status to identify which check failed.",
     },
     "dashboard": {
         "OK": "The workspace dashboard was updated without findings.",
         "WARN": "The dashboard was updated and contains warnings.",
-        "ERROR": "A dashboard check or the report generation failed; the linked report may be stale.",
+        "ERROR": "A dashboard check or report generation failed; the linked report may be stale "
+                 "or incomplete. Check the local cron summary before relying on its contents.",
     },
     "applications": {
         "OK": "The macOS application and Homebrew cask audit found no warnings.",
         "WARN": "The audit found unmanaged apps, cask discrepancies, or incomplete inventory.",
-        "ERROR": "The macOS application cask audit failed.",
+        "ERROR": "The macOS application cask audit failed, so application coverage could not be "
+                 "fully assessed. Check the local cron summary for the failed inventory or audit step.",
     },
 }
 OTHER_DETAILS = {
     "OK": "The check passed.",
     "WARN": "Review the finding in the local report.",
-    "ERROR": "The check failed; see the local cron summary.",
-    "BLOCKED": "The check could not proceed.",
+    "ERROR": "The check failed and its expected result was not confirmed. "
+             "Check the local cron summary for details before taking further action.",
+    "BLOCKED": "The check could not proceed safely. Check the local cron summary for the blocker "
+               "and resolve it before attempting the check again.",
     "SKIPPED": "No result was available for this check.",
 }
 
@@ -124,17 +136,16 @@ def build_message(summary: object, identity: bytes, timestamp: datetime, *, repo
     ]))
     headers = "".join(
         f"<th scope='col'>{label}</th>"
-        for label in ("Step IDs", "Function name", *STATUS_COLUMNS, "Status explanation")
+        for label in ("Step IDs", "Function name", "Status", "Status explanation")
     )
     table_rows = []
     for step, label, status, detail in rows:
-        indicators = "".join(
-            f"<td style='color:{color};text-align:center;font-size:18px'><span aria-hidden='true'>&#9679;</span></td>"
-            if status in statuses else "<td></td>"
-            for color, statuses in STATUS_COLUMNS.values()
+        indicator = (
+            f"<td style='color:{STATUS_COLORS[status]};text-align:center;font-size:26px'>"
+            "<span aria-hidden='true'>&#9679;</span></td>"
         )
         table_rows.append(
-            f"<tr><td>{escape(step)}</td><th scope='row'>{escape(label)}</th>{indicators}"
+            f"<tr><td>{escape(step)}</td><th scope='row'>{escape(label)}</th>{indicator}"
             f"<td><strong>{status}:</strong> {escape(detail)}</td></tr>"
         )
     message.add_alternative(

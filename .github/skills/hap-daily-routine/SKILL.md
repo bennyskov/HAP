@@ -143,11 +143,13 @@ None of them, individually or combined, cover "is there uncommitted or unpushed 
     from the HAP repository.
     The helper sends an HTML table with a plain-text alternative to the
     configured default Himalaya mailbox itself. Use the columns **Step IDs**,
-    **Function name**, **Red**, **Yellow**, **Green**, and **Status explanation**.
-    Reference the daily-tier step numbers and put a colored bullet in exactly
-    one status column: red for `ERROR` or `BLOCKED`, yellow for `WARN` or
-    `SKIPPED`, green for `OK`. Put the status text in the explanation so it is
-    readable without color. End both versions with the workspace dashboard link.
+    **Function name**, **Status**, and **Status explanation**.
+    Reference the daily-tier step numbers and show one large (26px) colored
+    bullet in the status column: red for `ERROR` or `BLOCKED`, yellow for
+    `WARN` or `SKIPPED`, green for `OK`. Put the status text in the explanation
+    so it is readable without color. Give errors and blockers a slightly longer,
+    actionable explanation and point to local details when the cause is unknown;
+    do not invent specific causes. End both versions with the workspace dashboard link.
     By default this is a local file URL for the HAP Mac;
     mail clients may block local links. If the dashboard is already hosted
     privately, export its full HTTP(S) address as `HAP_REPORT_URL` in the

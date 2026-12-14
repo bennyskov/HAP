@@ -37,31 +37,31 @@ class DailyReportEmailTest(unittest.TestCase):
         )
         html = message.get_body(("html",)).get_content()
         headers = re.findall(r"<th scope='col'>([^<]+)</th>", html)
-        self.assertEqual(headers, ["Step IDs", "Function name", "Red", "Yellow", "Green", "Status explanation"])
+        self.assertEqual(headers, ["Step IDs", "Function name", "Status", "Status explanation"])
 
         rows = re.findall(r"<tr><td\b.*?</tr>", html)
         self.assertEqual(len(rows), 10)
         expected = {
-            "HAP Git sync": ("1.3.1 steps 1 and 7", 0, "BLOCKED"),
-            "Disk cleanup": ("1.3.1 step 2", 2, "OK"),
-            "Homebrew maintenance": ("hap-maintenance 1.6.5 step 1", 2, "OK"),
-            "Backup": ("1.3.1 step 3", 0, "ERROR"),
-            "Standard drift": ("1.3.1 step 5", 1, "WARN"),
-            "Application cask audit": ("1.3.1 step 8", 1, "SKIPPED"),
+            "HAP Git sync": ("1.3.1 steps 1 and 7", "#c62828", "BLOCKED"),
+            "Disk cleanup": ("1.3.1 step 2", "#15803d", "OK"),
+            "Homebrew maintenance": ("hap-maintenance 1.6.5 step 1", "#15803d", "OK"),
+            "Backup": ("1.3.1 step 3", "#c62828", "ERROR"),
+            "Standard drift": ("1.3.1 step 5", "#b8860b", "WARN"),
+            "Application cask audit": ("1.3.1 step 8", "#b8860b", "SKIPPED"),
         }
         colors = set()
         for row in rows:
             cells = re.findall(r"<t[dh]\b[^>]*>(.*?)</t[dh]>", row)
-            self.assertEqual(len(cells), 6)
+            self.assertEqual(len(cells), 4)
             color, = re.findall(r"color:(#[0-9a-f]{6});", row)
             colors.add(color)
-            indicators = [unescape(re.sub(r"<[^>]+>", "", cell)) for cell in cells[2:5]]
-            self.assertEqual(sorted(indicators), ["", "", "\N{BLACK CIRCLE}"])
+            self.assertEqual(unescape(re.sub(r"<[^>]+>", "", cells[2])), "\N{BLACK CIRCLE}")
+            self.assertIn("font-size:26px", row)
             if cells[1] in expected:
-                step, column, status = expected.pop(cells[1])
+                step, expected_color, status = expected.pop(cells[1])
                 self.assertEqual(cells[0], step)
-                self.assertEqual(indicators.index("\N{BLACK CIRCLE}"), column)
-                self.assertRegex(cells[5], rf"^<strong>{status}:</strong> .+")
+                self.assertEqual(color, expected_color)
+                self.assertRegex(cells[3], rf"^<strong>{status}:</strong> .+")
         self.assertFalse(expected)
         self.assertEqual(len(colors), 3)
 
@@ -72,6 +72,17 @@ class DailyReportEmailTest(unittest.TestCase):
         )
         self.assertTrue(message.get_body(("plain",)).get_content().rstrip().endswith(url))
         self.assertIn(f'href="{url}"', message.get_body(("html",)).get_content())
+
+    def test_should_give_actionable_error_and_blocked_explanations_in_both_formats(self):
+        message = daily_report_email.build_message(
+            {**SUMMARY, "hap": "BLOCKED", "backup": "ERROR"},
+            IDENTITY, datetime(2026, 12, 5, tzinfo=timezone.utc),
+        )
+        for part in ("plain", "html"):
+            content = message.get_body((part,)).get_content()
+            self.assertIn("review the repository before the next sync", content)
+            self.assertIn("backup cannot be considered complete", content)
+            self.assertIn("backup dashboard and local cron summary", content)
 
     def test_should_reject_unsafe_dashboard_url(self):
         for url in ("javascript:alert(1)", "https://user:secret@reports.example.test/", "https://example.test/?key=value"):
