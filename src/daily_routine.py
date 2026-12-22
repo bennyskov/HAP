@@ -261,7 +261,7 @@ def check_standard(projects: list[Path]) -> str:
         findings.append("baseline instructions are missing")
     for finding in findings:
         print(f"Standard check: {ROOT.name}: WARN - {finding}")
-    venvs_synced = venv_sync.main([repo.name for repo in projects]) == 0
+    venvs_synced = venv_sync.main(["--upgrade", *(repo.name for repo in projects)]) == 0
     if status == "OK" and (findings or not venvs_synced):
         status = "WARN"
     print(f"Standard and venv checks: {status}")

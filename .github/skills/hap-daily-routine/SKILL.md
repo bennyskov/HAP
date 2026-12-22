@@ -19,7 +19,7 @@ Each existing skill has a narrow job and should stay that way:
 - `hap-daily-backup` checks Time Machine, writes the backup dashboard, and copies the backup volume to the second disk.
 - `hap-architecture` captures user instructions into skills, keeps the home page, architecture page and requirements register current, and describes how to reestablish HAP and its subprojects.
 - `hap-copilot-standard-check` is read-only verification — it does not fix anything or touch other repos.
-- `hap-propagate-standard` checks and syncs each project's `.venv` (HAP's Python version plus the project's own `requirements.txt`) — it does not copy `.github` files, run software updates or commit/push.
+- `hap-propagate-standard` checks and syncs each project's `.venv` (HAP's Python version plus the project's own `requirements.txt`, upgraded nightly within its specifiers) — it does not copy `.github` files, run Homebrew or Hermes updates or commit/push.
 - `hap-sync-copied-library` is for repo init, GitHub creation, or recovering a blocked push — it is not meant for routine day-to-day commits.
 
 None of them, individually or combined, cover "is there uncommitted or unpushed work sitting in BUD/STRM right now?" This skill closes that gap and gives a single entry point for "is everything current and in sync today?"
@@ -100,7 +100,7 @@ None of them, individually or combined, cover "is there uncommitted or unpushed 
    Git-visible. List the two generated reports separately; their visibility
    alone must not block sync.
 
-5. **Standard and venv check** — run `hap-copilot-standard-check` against HAP only; subprojects own their `.github` content and are not compared with HAP. Run the read-only venv check in `hap-propagate-standard` 1.3 step 1 for every repo in **1.1**. Also run `python3 -B src/architecture_refs.py` to confirm the architecture page still matches the skill steps (see `hap-architecture` 1.3 step 5).
+5. **Standard and venv check** — run `hap-copilot-standard-check` against HAP only; subprojects own their `.github` content and are not compared with HAP. Run the nightly venv upgrade in `hap-propagate-standard` 1.3 step 3 for every repo in **1.1** (sync, upgrade within `requirements.txt`, roll back if `pip check` fails). Also run `python3 -B src/architecture_refs.py` to confirm the architecture page still matches the skill steps (see `hap-architecture` 1.3 step 5).
 6. **Runtime check** — run `hap-maintenance check` (read-only: `hermes status`, venv activation, API connectivity). Do not run the `update` flow in the daily tier.
 7. **Daily git sync** — if eligible changes or new local commits appeared
    after the opening pass, follow **1.3.3** again for the affected repos.
@@ -160,7 +160,7 @@ None of them, individually or combined, cover "is there uncommitted or unpushed 
 ### **1.3.2 Periodic tier (heavier, run weekly or before a significant work session)**
 
 1. **Maintenance update** — run `hap-maintenance` with no qualifier (or `all` if framework alignment should be reviewed too) — this covers Homebrew/Hermes/Ollama updates and calls `hap-copilot-standard-check` internally for the HAP framework-alignment portion.
-2. **Venv sync** — if the daily tier's venv check found an out-of-sync `.venv`, run `hap-propagate-standard` 1.3 step 2 for the affected project(s) only.
+2. **Venv sync** — if the daily tier's venv upgrade still reported an out-of-sync `.venv`, run `hap-propagate-standard` 1.3 step 2 for the affected project(s) only.
 3. **Periodic git sync** — if periodic actions produced new changes or local commits, sync the affected
    repos using the same safety checks and commit attribution in **1.3.3**.
 4. **Git status recheck** — re-run the daily tier's git status sweep to confirm each repo is up to date with its remote and report any intentionally unstaged dashboards separately.

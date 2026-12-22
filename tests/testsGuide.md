@@ -111,6 +111,12 @@ Temporary Git repositories and a local bare remote verify
 approved commit/push, rejection after review becomes stale, and blocking
 generated dashboards in outgoing history.
 
+[test_venv_sync.py](test_venv_sync.py) checks the nightly `--upgrade` mode
+with pip mocked: it reports changed packages, installs Chromium only when
+Playwright changes, restores previous versions and removes new packages when
+`pip check` fails, reports a rollback as `WARN`, and rejects `--apply` with
+`--upgrade`.
+
 # **7. Bitwarden Read Test**
 
 [test_bitwarden_read_test.py](test_bitwarden_read_test.py) uses mock Keychain
