@@ -9,7 +9,7 @@ description: Use this skill to run the routine pass that keeps HAP and its subpr
 
 This skill orchestrates the other HAP maintenance skills into a sensible daily/periodic sequence. It does not duplicate their logic — it calls them in the right order and adds the one missing piece: routine git status/commit/push across all project repos.
 
-Repos currently covered: `HAP`, `BUD`, `STRM`. Add new sibling projects to this list as they are bootstrapped via `hap-propagate-standard`.
+Repos currently covered: `HAP`, `BUD`, `STRM`. Add new sibling projects to this list when they are registered via `hap-propagate-standard` 1.4.
 
 ## **1.2 Why a separate skill**
 
@@ -19,7 +19,7 @@ Each existing skill has a narrow job and should stay that way:
 - `hap-daily-backup` checks Time Machine, copies changed files to the external disks, and writes the backup dashboard.
 - `hap-architecture` captures user instructions into skills, keeps the home page, architecture page and requirements register current, and describes how to reestablish HAP and its subprojects.
 - `hap-copilot-standard-check` is read-only verification — it does not fix anything or touch other repos.
-- `hap-propagate-standard` pushes shared `.github` files into subprojects — it does not run software updates or commit/push.
+- `hap-propagate-standard` checks and syncs each project's `.venv` (HAP's Python version plus the project's own `requirements.txt`) — it does not copy `.github` files, run software updates or commit/push.
 - `hap-sync-copied-library` is for repo init, GitHub creation, or recovering a blocked push — it is not meant for routine day-to-day commits.
 
 None of them, individually or combined, cover "is there uncommitted or unpushed work sitting in BUD/STRM right now?" This skill closes that gap and gives a single entry point for "is everything current and in sync today?"
@@ -102,12 +102,12 @@ None of them, individually or combined, cover "is there uncommitted or unpushed 
    Git-visible. List the two generated reports separately; their visibility
    alone must not block sync.
 
-5. **Standard drift check** — run `hap-copilot-standard-check` against HAP. If HAP's shared/templated files changed since the last propagate, also run it against BUD and STRM to see whether they've drifted out of sync. Also run `python3 -B src/architecture_refs.py` to confirm the architecture page still matches the skill steps (see `hap-architecture` 1.3 step 5).
+5. **Standard and venv check** — run `hap-copilot-standard-check` against HAP only; subprojects own their `.github` content and are not compared with HAP. Run the read-only venv check in `hap-propagate-standard` 1.3 step 1 for every repo in **1.1**. Also run `python3 -B src/architecture_refs.py` to confirm the architecture page still matches the skill steps (see `hap-architecture` 1.3 step 5).
 6. **Runtime check** — run `hap-maintenance check` (read-only: `hermes status`, venv activation, API connectivity). Do not run the `update` flow in the daily tier.
 7. **Daily git sync** — if eligible changes or new local commits appeared
    after the opening pass, follow **1.3.3** again for the affected repos.
    Report any blockers and continue with the other repos; never automatically
-   propagate standards.
+   sync venvs.
 8. **Workspace status dashboard** — always regenerate the HTML dashboard as the last check, so it reflects the current state after the git sync:
 
    ```bash
@@ -162,7 +162,7 @@ None of them, individually or combined, cover "is there uncommitted or unpushed 
 ### **1.3.2 Periodic tier (heavier, run weekly or before a significant work session)**
 
 1. **Maintenance update** — run `hap-maintenance` with no qualifier (or `all` if framework alignment should be reviewed too) — this covers Homebrew/Hermes/Ollama updates and calls `hap-copilot-standard-check` internally for the HAP framework-alignment portion.
-2. **Standard propagation** — if step 1's standard check (or the daily tier's) found drift between HAP and a subproject, run `hap-propagate-standard` to sync the shared/templated files into the affected subproject(s).
+2. **Venv sync** — if the daily tier's venv check found an out-of-sync `.venv`, run `hap-propagate-standard` 1.3 step 2 for the affected project(s) only.
 3. **Periodic git sync** — if periodic actions produced new changes or local commits, sync the affected
    repos using the same safety checks and commit attribution in **1.3.3**.
 4. **Git status recheck** — re-run the daily tier's git status sweep to confirm each repo is up to date with its remote and report any intentionally unstaged dashboards separately.
@@ -246,7 +246,7 @@ Return a short routine report:
 - Per-repo git status (clean / dirty / ahead / behind / no remote).
 - Per-repo commit identifier, push result, and blocked or skipped sync reason
   for the opening pass and any later sync.
-- Standard drift findings, if any, and whether they were propagated.
+- Standard check findings for HAP, per-project venv status, and whether any venv was synced.
 - Runtime/software check results, if the periodic tier ran.
 - Path to the regenerated HTML status dashboard (`www/status-report.html`) and its per-section summary.
 - Any blocked or deferred step (auth-gated upgrade, missing remote, secret-scanning block) and what it needs next.
@@ -274,7 +274,7 @@ Return a short routine report:
    hermes cron edit <job-id> --script hap-daily-cron.sh --no-agent \
      --prompt '' --unpin --provider '' --clear-skills
    hermes cron create '0 5 * * *' --script hap-daily-cron.sh --no-agent \
-     --name 'HAP daily routine' --workdir "$HOME/Projects/HAP" \
+     --name 'HAP daily routine' --workdir "$HOME/Projects (on Mini)/HAP" \
      --timezone Europe/Copenhagen --catch-up off --deliver local
    ```
 

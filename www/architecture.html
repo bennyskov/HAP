@@ -190,7 +190,7 @@
     <h3 style="margin-top: 1.5rem;">Repositories</h3>
     <div class="repos">
       <span class="repo hub">HAP (hub)</span>
-      <span>&rarr; <code>hap-propagate-standard</code> &rarr;</span>
+      <span>&rarr; <code>hap-propagate-standard</code> (venv sync) &rarr;</span>
       <span class="repo">BUD</span>
       <span class="repo">STRM</span>
       <span class="repo" style="border-style: dashed;">future projects</span>
@@ -260,9 +260,9 @@
         <span class="desc">HAP, BUD, STRM: uncommitted, untracked, ahead/behind; list visible reports separately.</span>
       </a>
       <div class="arrow"></div>
-      <a class="node" href="../.github/skills/hap-daily-routine/SKILL.md" data-skill="hap-daily-routine" data-section="1.3.1" data-step="5" data-name="Standard drift check">
-        <span class="ref">1.3.1 step 5 · Standard drift check</span><span class="skill">hap-daily-routine</span>
-        <span class="desc"><code>hap-copilot-standard-check</code> plus the architecture reference check.</span>
+      <a class="node" href="../.github/skills/hap-daily-routine/SKILL.md" data-skill="hap-daily-routine" data-section="1.3.1" data-step="5" data-name="Standard and venv check">
+        <span class="ref">1.3.1 step 5 · Standard and venv check</span><span class="skill">hap-daily-routine</span>
+        <span class="desc"><code>hap-copilot-standard-check</code> (HAP), read-only venv check for every repo, and the architecture reference check.</span>
       </a>
       <div class="arrow"></div>
       <a class="node" href="../.github/skills/hap-daily-routine/SKILL.md" data-skill="hap-daily-routine" data-section="1.3.1" data-step="6" data-name="Runtime check">
@@ -333,8 +333,8 @@
               <span class="ref">1.3.2 step 1 · Maintenance update</span>
             </a>
             <div class="arrow"></div>
-            <a class="node" href="../.github/skills/hap-daily-routine/SKILL.md" data-skill="hap-daily-routine" data-section="1.3.2" data-step="2" data-name="Standard propagation">
-              <span class="ref">1.3.2 step 2 · Standard propagation</span>
+            <a class="node" href="../.github/skills/hap-daily-routine/SKILL.md" data-skill="hap-daily-routine" data-section="1.3.2" data-step="2" data-name="Venv sync">
+              <span class="ref">1.3.2 step 2 · Venv sync</span>
             </a>
             <div class="arrow"></div>
             <a class="node" href="../.github/skills/hap-daily-routine/SKILL.md" data-skill="hap-daily-routine" data-section="1.3.2" data-step="3" data-name="Periodic git sync">
@@ -482,8 +482,8 @@
         <span class="ref">1.4 step 3 · Restore the runtime</span><span class="skill">hap-architecture</span>
       </a>
       <div class="arrow"></div>
-      <a class="node" href="../.github/skills/hap-architecture/SKILL.md" data-skill="hap-architecture" data-section="1.4" data-step="4" data-name="Restore subproject standards">
-        <span class="ref">1.4 step 4 · Restore subproject standards</span><span class="skill">hap-architecture</span>
+      <a class="node" href="../.github/skills/hap-architecture/SKILL.md" data-skill="hap-architecture" data-section="1.4" data-step="4" data-name="Restore subproject venvs">
+        <span class="ref">1.4 step 4 · Restore subproject venvs</span><span class="skill">hap-architecture</span>
       </a>
       <div class="arrow"></div>
       <a class="node" href="../.github/skills/hap-architecture/SKILL.md" data-skill="hap-architecture" data-section="1.4" data-step="5" data-name="Verify the architecture">
@@ -596,7 +596,7 @@
       </a>
       <a class="node" href="../.github/skills/hap-propagate-standard/SKILL.md" data-skill="hap-propagate-standard" data-section="1.1" data-name="Purpose">
         <span class="ref">1.1 · Purpose</span><span class="skill">hap-propagate-standard</span>
-        <span class="desc">Sync shared .github files into BUD, STRM and new projects.</span>
+        <span class="desc">Check and sync each project's .venv: HAP's Python plus its own requirements.txt.</span>
       </a>
       <a class="node" href="../.github/skills/hap-sync-copied-library/SKILL.md" data-skill="hap-sync-copied-library" data-section="1.1" data-name="Purpose">
         <span class="ref">1.1 · Purpose</span><span class="skill">hap-sync-copied-library</span>
@@ -862,6 +862,10 @@
       <a class="node" href="../.github/skills/hap-architecture/SKILL.md" data-skill="hap-architecture" data-section="1.5" data-step="55" data-name="Longer email error explanations">
         <span class="ref">1.5 step 55 · Longer email error explanations</span>
         <span class="desc">&rarr; hap-daily-routine 1.3.1 step 10 · src/daily_report_email.py</span>
+      </a>
+      <a class="node" href="../.github/skills/hap-architecture/SKILL.md" data-skill="hap-architecture" data-section="1.5" data-step="56" data-name="Propagate only syncs venvs">
+        <span class="ref">1.5 step 56 · Propagate only syncs venvs</span>
+        <span class="desc">&rarr; hap-propagate-standard · hap-daily-routine 1.3.1 step 5, 1.3.2 step 2 · src/venv_sync.py</span>
       </a>
     </div>
   </main>

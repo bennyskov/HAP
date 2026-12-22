@@ -67,8 +67,8 @@ Skills describe the workflows; the code they run (`scripts/`, `src/`,
 3. **Restore the runtime** — run `hap-maintenance` (update mode) for
    Homebrew, Hermes and Ollama. Run `hap-default-apps` to check and install the
    default macOS applications from `config/Brewfile`.
-4. **Restore subproject standards** — run `hap-propagate-standard` for each
-   subproject.
+4. **Restore subproject venvs** — run `hap-propagate-standard` 1.3 step 2
+   for each subproject.
 5. **Verify the architecture** — run the reference check in **1.3** step 5.
 6. **Run the daily routine** — run `hap-daily-routine`; it regenerates both
    status reports linked from the home page. Restore the direct Hermes cron
@@ -337,6 +337,12 @@ User requests, newest last, with where each one is captured:
     actionable explanations for errors and blockers without guessing their
     causes. Captured in `hap-daily-routine` 1.3.1 step 10 and
     `src/daily_report_email.py`.
+56. **Propagate only syncs venvs** — 2026-12-21: `hap-propagate-standard`
+    only makes sure each project's `.venv` runs HAP's Python version with its
+    own `requirements.txt` installed; it no longer copies `.github` files, and
+    the daily routine no longer compares subproject `.github` files with HAP.
+    Captured in `hap-propagate-standard`, `hap-daily-routine` 1.3.1 step 5
+    and 1.3.2 step 2, and `src/venv_sync.py`.
 
 ## **1.6 Guardrails**
 

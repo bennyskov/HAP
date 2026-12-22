@@ -1,90 +1,56 @@
 ---
 name: hap-propagate-standard
-description: Use this skill to sync HAP's Copilot standard files into sibling subproject repos (BUD, STRM, future projects) and to bootstrap a new subproject's .github scaffold from HAP's templates.
+description: Use this skill to make sure each project's .venv (HAP, BUD, STRM, future projects) is synced — HAP's Python version plus the project's own requirements.txt installed.
 ---
 
 # **1. Skill Instructions**
 
 ## **1.1 Purpose**
 
-HAP, BUD, STRM, and future projects are **separate git repositories** living as siblings under `~/Projects/`. Copilot reads `.github/copilot-instructions.md` from whichever repo root is open, so there is no automatic inheritance between them — each repo must carry its own copy of the shared standard.
+HAP, BUD, STRM, and future projects are **separate git repositories** living as siblings under `~/Projects (on Mini)/`, each with its own `.venv`.
 
-Use this skill to keep that copy current: propagate HAP's canonical `.github` template files into a subproject repo, or bootstrap `.github` from scratch in a subproject that doesn't have one yet (e.g. STRM).
+This skill does one thing: make sure every project's `.venv` is synced. It does **not** copy `.github` files, instructions, agents, docs, or skills between repos; each project owns its own `.github` content.
 
-## **1.2 File classes**
+## **1.2 What "synced" means**
 
-Not every `.github` file is copied the same way. Classify each file before syncing:
+A project's `.venv` is synced when all of these hold:
 
-### **1.2.1 Shared, byte-identical (copy as-is)**
+1. **It exists** — `<project>/.venv` is a real virtual environment (`pyvenv.cfg` present).
+2. **Same Python as HAP** — it runs the same Python minor version as HAP's `.venv`. HAP is the reference and is never recreated by this skill.
+3. **Own requirements installed** — every requirement in the project's **own** `requirements.txt` is installed. Packages are never copied from HAP or between projects.
 
-These carry no project name and must match HAP exactly:
+A project without a `requirements.txt` cannot be synced; report it and let the user author one. Do not generate one from `pip freeze` automatically.
 
-- `.github/instructions/copilot-ignore.instructions.md`
-- `.github/instructions/copilot-markdown.instructions.md`
-- `.github/instructions/copilot-security.instructions.md`
-- `.github/instructions/copilot-testings.instructions.md`
+## **1.3 Sync flow**
 
-### **1.2.2 Templated (copy, then substitute the project name)**
-
-These are structurally identical to HAP's version but reference the project name in the description, title, and a couple of section headers:
-
-- `.github/instructions/copilot-coding.instructions.md`
-- `.github/instructions/copilot-standard.instructions.md`
-- `.github/docs/vscode-copilot-standard.document.md` (substitute the project name and rewrite the absolute file-link paths to the target project's own directory)
-- `.github/docs/*-self-learning.document.md` (rename to `<project>-self-learning.document.md`)
-- `.github/agents/*-default.agent.md` (rename to `<project>-default.agent.md`)
-
-### **1.2.3 Project-owned (never copy from HAP; author per-project)**
-
-These describe the project's own mission and must not be overwritten by a sync:
-
-- `.github/copilot-instructions.md` (mission, sources of truth, project-specific overrides section)
-- `.github/docs/*-objective.document.md`
-- `.github/docs/base-hermes-overview.document.md` — HAP's copy is a living runtime snapshot updated by `hap-maintenance`; a subproject's copy should be a short, project-authored pointer back to HAP's install (see BUD's version for the established pattern), not a synced duplicate. Do not propagate HAP's copy verbatim into a subproject.
-- `.github/skills/*` (project-specific workflows)
-- Any project-specific `.github/instructions/*.instructions.md` beyond the shared four
-
-## **1.3 Sync flow (existing subproject, e.g. BUD)**
-
-1. In HAP, confirm the file is current: run the `hap-copilot-standard-check` skill first.
-2. Diff each shared/templated file against the target repo's copy:
+1. **Check (read-only)** — from HAP:
 
    ```bash
-   diff /Users/bennyskov/Projects/HAP/.github/instructions/copilot-ignore.instructions.md \
-        /Users/bennyskov/Projects/BUD/.github/instructions/copilot-ignore.instructions.md
+   .venv/bin/python -B -m src.venv_sync
    ```
 
-3. For shared byte-identical files, copy directly.
-4. For templated files, copy then substitute the project name/description (do not hand-edit structure, only the name).
-5. Leave project-owned files untouched.
-6. Commit the change **inside the target repo** (separate git history — this is not a cross-repo commit):
+   [venv_sync.py](../../../src/venv_sync.py) prints one `OK` or `WARN` line per project and changes nothing. Add project names to check only those.
+
+2. **Sync** — only when asked to fix drift, or in the periodic tier of `hap-daily-routine`:
 
    ```bash
-   cd /Users/bennyskov/Projects/BUD
-   git add .github
-   git commit -m "Sync Copilot standard files from HAP"
+   .venv/bin/python -B -m src.venv_sync --apply BUD
    ```
 
-7. Re-run `hap-copilot-standard-check` inside the target repo to confirm the standard is upheld after the sync.
+   For a subproject whose `.venv` is missing or on another Python version, it recreates the venv with `venv --clear` using HAP's base interpreter, which removes packages not listed in `requirements.txt`. It then runs `pip install -r requirements.txt`. For HAP it only installs missing requirements.
 
-## **1.4 Bootstrap flow (new subproject with no `.github` yet, e.g. STRM)**
+3. **Verify** — re-run step 1 and report each project's final status.
 
-1. Create the standard directories: `.github/instructions/`, `.github/agents/`, `.github/docs/`, `.github/skills/`.
-2. Copy the shared and templated files per **1.2**, substituting the new project's name.
-3. Write a new `.github/copilot-instructions.md` for the project modeled on an existing one (BUD's is a good template), with its own mission, scope, and a final project-conventions section for intentional deviations.
-4. Write a new `<project>-objective.document.md` describing the project's actual scope — move it from HAP's `docs/` if HAP was holding it as a placeholder before the subproject existed.
-5. Write a new `<project>-default.agent.md` modeled on `hap-default.agent.md` / `bud-default.agent.md`.
-6. Leave `.github/skills/` empty until project-specific workflows exist, or move skills in from HAP only once their referenced scripts/config actually live in the subproject (do not move a skill file ahead of the code/config it documents — that creates a scaffold that points at the wrong repo).
-7. Run `hap-copilot-standard-check` inside the new subproject to confirm the scaffold is upheld.
-8. If the repo isn't initialized in git yet, use the `hap-sync-copied-library` skill to init and push it.
-9. Register the new project: add it to the repo list in `hap-daily-routine` 1.1 and `TRACKED_REPOS` in `src/status_report.py`, then follow the `hap-architecture` capture flow so the architecture page and requirements register show it.
+4. **Commit** — this skill changes no tracked files (`.venv` is ignored). If the user added or changed a `requirements.txt`, commit it inside that project's repo through `hap-daily-routine` 1.3.3.
 
-## **1.5 Versioning note**
+## **1.4 New subproject**
 
-There is no formal version number on the standard. Treat the HAP copies as canonical and current-dated. When a shared or templated file changes in HAP, re-run **1.3** against every subproject rather than letting copies drift silently.
+1. Create its `requirements.txt` and run **1.3** step 2 for it.
+2. Register the project: add it to the repo list in `hap-daily-routine` 1.1, `TRACKED_REPOS` in `src/status_report.py` and `PROJECTS` in `src/venv_sync.py`, then follow the `hap-architecture` capture flow so the architecture page and requirements register show it.
 
-## **1.6 Guardrails**
+## **1.5 Guardrails**
 
-- Never overwrite a project-owned file (1.2.3) during a sync.
-- Never move a skill or script reference into a subproject before the code it governs has actually moved there — a skill pointing at paths in the wrong repo is worse than no skill.
-- Do not invent a project name substitution scheme beyond what's already used (plain project name in descriptions/titles, as seen in BUD's copies).
+- Never copy `.github` files or packages between projects.
+- Never recreate HAP's `.venv` from this skill; it is the reference.
+- Never run `--apply` from the scheduled daily tier; the daily routine only runs the read-only check.
+- Never invent a `requirements.txt` for a project; a missing file is reported, not guessed.

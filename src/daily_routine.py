@@ -10,14 +10,13 @@ import sys
 import time
 from pathlib import Path
 
-from src import daily_backup, mac_software_audit, status_report
+from src import daily_backup, mac_software_audit, status_report, venv_sync
 
 ROOT = status_report.REPO_ROOT
 DASHBOARDS = {
     path.relative_to(ROOT).as_posix()
     for path in (status_report.DEFAULT_OUTPUT, daily_backup.DEFAULT_OUTPUT, mac_software_audit.OUTPUT)
 }
-SHARED_INSTRUCTIONS = ("ignore", "markdown", "security", "testings")
 APPROVAL_KEY = "hap.dailyApproved"
 
 
@@ -255,27 +254,17 @@ def maintain_homebrew() -> tuple[str, str]:
 
 def check_standard(projects: list[Path]) -> str:
     status, _ = run_step("Architecture references", [sys.executable, "-B", "src/architecture_refs.py"])
-    for repo in projects:
-        findings = []
-        if (repo / ".github/prompts").exists():
-            findings.append("retired prompts directory is present")
-        if not (repo / ".github/copilot-instructions.md").is_file():
-            findings.append("baseline instructions are missing")
-        for category in (*SHARED_INSTRUCTIONS, "coding", "standard"):
-            path = Path(f".github/instructions/copilot-{category}.instructions.md")
-            try:
-                expected = (ROOT / path).read_bytes()
-                if category not in SHARED_INSTRUCTIONS:
-                    expected = expected.replace(b"HAP", repo.name.encode())
-                if repo != ROOT and expected != (repo / path).read_bytes():
-                    findings.append(f"{category} instructions differ")
-            except OSError:
-                findings.append(f"{category} instructions unavailable")
-        for finding in findings:
-            print(f"Standard drift: {repo.name}: WARN - {finding}")
-        if findings and status == "OK":
-            status = "WARN"
-    print(f"Standard drift (automated checks): {status}")
+    findings = []
+    if (ROOT / ".github/prompts").exists():
+        findings.append("retired prompts directory is present")
+    if not (ROOT / ".github/copilot-instructions.md").is_file():
+        findings.append("baseline instructions are missing")
+    for finding in findings:
+        print(f"Standard check: {ROOT.name}: WARN - {finding}")
+    venvs_synced = venv_sync.main([repo.name for repo in projects]) == 0
+    if status == "OK" and (findings or not venvs_synced):
+        status = "WARN"
+    print(f"Standard and venv checks: {status}")
     return status
 
 

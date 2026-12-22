@@ -46,7 +46,7 @@ class DailyReportEmailTest(unittest.TestCase):
             "Disk cleanup": ("1.3.1 step 2", "#15803d", "OK"),
             "Homebrew maintenance": ("hap-maintenance 1.6.5 step 1", "#15803d", "OK"),
             "Backup": ("1.3.1 step 3", "#c62828", "ERROR"),
-            "Standard drift": ("1.3.1 step 5", "#b8860b", "WARN"),
+            "Standard and venv check": ("1.3.1 step 5", "#b8860b", "WARN"),
             "Application cask audit": ("1.3.1 step 8", "#b8860b", "SKIPPED"),
         }
         colors = set()
