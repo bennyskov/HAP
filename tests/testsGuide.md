@@ -35,11 +35,8 @@ python3 -B -m unittest discover -s tests -p 'test_daily_backup.py' -v
 [test_daily_backup.py](test_daily_backup.py) tests
 [daily_backup.py](../src/daily_backup.py) with isolated temporary source and
 destination fixtures and mocked Time Machine commands/mount checks. Tests never
-start Time Machine or copy real iCloud files. Cases cover new/touched/unchanged
-files, size changes with preserved timestamps, non-pruning copies, status-only
-mode, missing sources/unmounted disks, symlink and placeholder handling,
-atomic-copy failures, changing sources, explicit command errors, and dashboard
-generation after a failed backup. The backup dashboard's default output path and
+start Time Machine or copy real files. Cases cover status-only mode, explicit
+command errors, and dashboard generation after a failed backup. The backup dashboard's default output path and
 the existing workspace dashboard's default title and heading are also covered.
 Second-copy tests cover incremental new and changed files, retained destination
 entries and ZIPs, top-level exclusions, nested hidden entries, empty folders,
@@ -47,10 +44,6 @@ symlink preservation and conflicts, special files, and unmounted volumes.
 Time Machine tests check destination, running state, backup recency, and
 sample-checksum success or failure without starting a backup; they do not
 assert integrity of all files.
-The iCloud-only step uses mocked iCloud operations and temporary files to check
-backup verification, unsafe or changed files, failure gating, and status-only
-behavior. A macOS helper test checks that ordinary local files are never evicted;
-tests never evict real iCloud files.
 
 # **3. Architecture Reference Tests**
 

@@ -180,7 +180,7 @@
         <ul>
           <li><code>~/Library/Caches</code> (cleanup)</li>
           <li>Time Machine &rarr; configured Time Machine destination</li>
-          <li>iCloud <code>PRIVAT</code> &rarr; <code>/Volumes/Storage 5 TB ( shared with time-machine )/PRIVAT</code></li>
+          <li>Backup volume &rarr; <code>/Volumes/Virtuel Machines &amp; Photos ( 1 TB - SSD )/backup-shared-copy</code></li>
           <li>GitHub: HAP, BUD, STRM</li>
           <li>Hermes, Ollama, Homebrew</li>
         </ul>
@@ -236,21 +236,13 @@
           <a class="node" href="../.github/skills/hap-daily-backup/SKILL.md" data-skill="hap-daily-backup" data-section="1.3" data-step="1" data-name="Check Time Machine">
             <span class="ref">1.3 step 1 · Check Time Machine</span><span class="skill">hap-daily-backup</span>
           </a>
-          <a class="node" href="../.github/skills/hap-daily-backup/SKILL.md" data-skill="hap-daily-backup" data-section="1.3" data-step="2" data-name="Copy new/touched iCloud files">
-            <span class="ref">1.3 step 2 · Copy new/touched iCloud files</span><span class="skill">hap-daily-backup</span>
-            <span class="desc">Mirror iCloud <code>PRIVAT</code> to the external storage volume without deleting destination-only files.</span>
-          </a>
-          <a class="node" href="../.github/skills/hap-daily-backup/SKILL.md" data-skill="hap-daily-backup" data-section="1.3" data-step="3" data-name="Generate the backup dashboard">
-            <span class="ref">1.3 step 3 · Generate the backup dashboard</span><span class="skill">hap-daily-backup</span>
+          <a class="node" href="../.github/skills/hap-daily-backup/SKILL.md" data-skill="hap-daily-backup" data-section="1.3" data-step="2" data-name="Generate the backup dashboard">
+            <span class="ref">1.3 step 2 · Generate the backup dashboard</span><span class="skill">hap-daily-backup</span>
             <span class="desc"><code>www/status_report_backup.html</code></span>
           </a>
-          <a class="node" href="../.github/skills/hap-daily-backup/SKILL.md" data-skill="hap-daily-backup" data-section="1.3" data-step="4" data-name="Copy the backup shared volume">
-            <span class="ref">1.3 step 4 · Copy the backup shared volume</span><span class="skill">hap-daily-backup</span>
+          <a class="node" href="../.github/skills/hap-daily-backup/SKILL.md" data-skill="hap-daily-backup" data-section="1.3" data-step="3" data-name="Copy the backup shared volume">
+            <span class="ref">1.3 step 3 · Copy the backup shared volume</span><span class="skill">hap-daily-backup</span>
             <span class="desc">Incrementally copy the uncompressed file tree to Virtuel Machines &amp; Photos; retain existing ZIPs and destination-only files.</span>
-          </a>
-          <a class="node" href="../.github/skills/hap-daily-backup/SKILL.md" data-skill="hap-daily-backup" data-section="1.3" data-step="5" data-name="Make PRIVAT files iCloud-only">
-            <span class="ref">1.3 step 5 · Make PRIVAT files iCloud-only</span><span class="skill">hap-daily-backup</span>
-            <span class="desc">Evict verified local downloads while retaining iCloud and external backup copies.</span>
           </a>
         </div>
       </div>
@@ -649,11 +641,11 @@
       </a>
       <a class="node" href="../.github/skills/hap-architecture/SKILL.md" data-skill="hap-architecture" data-section="1.5" data-step="2" data-name="Daily backup">
         <span class="ref">1.5 step 2 · Daily backup</span>
-        <span class="desc">&rarr; hap-daily-backup 1.3 steps 1–2, hap-daily-routine 1.3.1 step 3</span>
+        <span class="desc">&rarr; hap-daily-backup 1.3 step 1, hap-daily-routine 1.3.1 step 3 (PRIVAT copy removed, step 57)</span>
       </a>
       <a class="node" href="../.github/skills/hap-architecture/SKILL.md" data-skill="hap-architecture" data-section="1.5" data-step="3" data-name="Backup status report">
         <span class="ref">1.5 step 3 · Backup status report</span>
-        <span class="desc">&rarr; hap-daily-backup 1.3 step 3</span>
+        <span class="desc">&rarr; hap-daily-backup 1.3 step 2</span>
       </a>
       <a class="node" href="../.github/skills/hap-architecture/SKILL.md" data-skill="hap-architecture" data-section="1.5" data-step="4" data-name="Daily git sync">
         <span class="ref">1.5 step 4 · Daily git sync</span>
@@ -677,7 +669,7 @@
       </a>
       <a class="node" href="../.github/skills/hap-architecture/SKILL.md" data-skill="hap-architecture" data-section="1.5" data-step="9" data-name="Backup report directory">
         <span class="ref">1.5 step 9 · Backup report directory</span>
-        <span class="desc">&rarr; hap-architecture 1.7 step 1, hap-daily-backup 1.3 step 3</span>
+        <span class="desc">&rarr; hap-architecture 1.7 step 1, hap-daily-backup 1.3 step 2</span>
       </a>
       <a class="node" href="../.github/skills/hap-architecture/SKILL.md" data-skill="hap-architecture" data-section="1.5" data-step="10" data-name="Keep web content visible to Git">
         <span class="ref">1.5 step 10 · Keep web content visible to Git</span>
@@ -693,11 +685,11 @@
       </a>
       <a class="node" href="../.github/skills/hap-architecture/SKILL.md" data-skill="hap-architecture" data-section="1.5" data-step="13" data-name="Archive backup shared">
         <span class="ref">1.5 step 13 · Archive backup shared</span>
-        <span class="desc">&rarr; hap-daily-backup 1.3 step 4</span>
+        <span class="desc">&rarr; hap-daily-backup 1.3 step 3</span>
       </a>
       <a class="node" href="../.github/skills/hap-architecture/SKILL.md" data-skill="hap-architecture" data-section="1.5" data-step="14" data-name="Make PRIVAT files iCloud-only">
         <span class="ref">1.5 step 14 · Make PRIVAT files iCloud-only</span>
-        <span class="desc">&rarr; hap-daily-backup 1.3 step 5</span>
+        <span class="desc">Removed by step 57</span>
       </a>
       <a class="node" href="../.github/skills/hap-architecture/SKILL.md" data-skill="hap-architecture" data-section="1.5" data-step="15" data-name="Use built-in OpenSSH for SFTP">
         <span class="ref">1.5 step 15 · Use built-in OpenSSH for SFTP</span>
@@ -753,7 +745,7 @@
       </a>
       <a class="node" href="../.github/skills/hap-architecture/SKILL.md" data-skill="hap-architecture" data-section="1.5" data-step="28" data-name="Exclude protected archive directories">
         <span class="ref">1.5 step 28 · Exclude protected archive directories</span>
-        <span class="desc">&rarr; hap-daily-backup 1.3 step 4</span>
+        <span class="desc">&rarr; hap-daily-backup 1.3 step 3</span>
       </a>
       <a class="node" href="../.github/skills/hap-architecture/SKILL.md" data-skill="hap-architecture" data-section="1.5" data-step="29" data-name="Retire the OneCLI/NanoClaw setup">
         <span class="ref">1.5 step 29 · Retire the OneCLI/NanoClaw setup</span>
@@ -773,7 +765,7 @@
       </a>
       <a class="node" href="../.github/skills/hap-architecture/SKILL.md" data-skill="hap-architecture" data-section="1.5" data-step="33" data-name="Use the current backup volume names">
         <span class="ref">1.5 step 33 · Use the current backup volume names</span>
-        <span class="desc">&rarr; hap-daily-backup 1.2 and 1.3 steps 2 and 4</span>
+        <span class="desc">&rarr; hap-daily-backup 1.2 and 1.3 step 3</span>
       </a>
       <a class="node" href="../.github/skills/hap-architecture/SKILL.md" data-skill="hap-architecture" data-section="1.5" data-step="34" data-name="Remove retired application guidance">
         <span class="ref">1.5 step 34 · Remove retired application guidance</span>
@@ -853,7 +845,7 @@
       </a>
       <a class="node" href="../.github/skills/hap-architecture/SKILL.md" data-skill="hap-architecture" data-section="1.5" data-step="53" data-name="Uncompressed backup copy and Time Machine check">
         <span class="ref">1.5 step 53 · Uncompressed backup copy and Time Machine check</span>
-        <span class="desc">&rarr; hap-daily-backup 1.3 steps 1 and 4, hap-daily-routine 1.3.1 step 3</span>
+        <span class="desc">&rarr; hap-daily-backup 1.3 steps 1 and 3, hap-daily-routine 1.3.1 step 3</span>
       </a>
       <a class="node" href="../.github/skills/hap-architecture/SKILL.md" data-skill="hap-architecture" data-section="1.5" data-step="54" data-name="Single larger email status indicator">
         <span class="ref">1.5 step 54 · Single larger email status indicator</span>
@@ -866,6 +858,10 @@
       <a class="node" href="../.github/skills/hap-architecture/SKILL.md" data-skill="hap-architecture" data-section="1.5" data-step="56" data-name="Propagate only syncs venvs">
         <span class="ref">1.5 step 56 · Propagate only syncs venvs</span>
         <span class="desc">&rarr; hap-propagate-standard · hap-daily-routine 1.3.1 step 5, 1.3.2 step 2 · src/venv_sync.py</span>
+      </a>
+      <a class="node" href="../.github/skills/hap-architecture/SKILL.md" data-skill="hap-architecture" data-section="1.5" data-step="57" data-name="Remove the PRIVAT backup">
+        <span class="ref">1.5 step 57 · Remove the PRIVAT backup</span>
+        <span class="desc">&rarr; hap-daily-backup 1.2 and 1.3 · src/daily_backup.py</span>
       </a>
     </div>
   </main>

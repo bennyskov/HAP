@@ -86,10 +86,11 @@ User requests, newest last, with where each one is captured:
 2. **Daily backup** — 2026-11-15: a `hap-daily-backup` skill started by the
    daily routine; first force a Time Machine backup, then copy touched files
    from iCloud `PRIVAT` to the external disk `backup shared/PRIVAT`. Captured
-   in `hap-daily-backup` 1.3 steps 1–2 and `hap-daily-routine` 1.3.1 step 3.
+   in `hap-daily-backup` 1.3 step 1 and `hap-daily-routine` 1.3.1 step 3.
+   The `PRIVAT` copy was removed by item 57.
 3. **Backup status report** — 2026-11-15: a separate
    `www/status_report_backup.html` showing the backup status. Captured in
-   `hap-daily-backup` 1.3 step 3.
+   `hap-daily-backup` 1.3 step 2.
 4. **Daily git sync** — 2026-11-15: commit and push any missing update in the
    daily routine, with the commit stating the daily routine made it. Captured
    in `hap-daily-routine` 1.3.1 steps 1 and 7 and 1.3.3.
@@ -107,7 +108,7 @@ User requests, newest last, with where each one is captured:
    Captured in this skill, 1.7 step 1, and `hap-daily-routine` 1.3.1 step 8.
 9. **Backup report directory** — 2026-11-15: move the backup status report into
    `www/` and update its references. Captured in this skill, 1.7 step 1, and
-   `hap-daily-backup` 1.3 step 3.
+   `hap-daily-backup` 1.3 step 2.
 10. **Keep web content visible to Git** — 2026-11-15: do not git-ignore
     content in `www/`. Captured in this skill, 1.7 step 2, and
     `hap-daily-routine` 1.3.3 step 2.
@@ -119,10 +120,10 @@ User requests, newest last, with where each one is captured:
     and `.github/instructions/copilot-standard.instructions.md` 1.4.5.
 13. **Archive backup shared** — 2026-11-16: create dated ZIP archives of the
     backup shared volume with the exclusions in step 28 and retain the latest
-    five on Virtuel Machines. Captured in `hap-daily-backup` 1.3 step 4.
+    five on Virtuel Machines. Captured in `hap-daily-backup` 1.3 step 3.
 14. **Make PRIVAT files iCloud-only** — 2026-11-16: after the backup, remove
     local downloads of eligible iCloud `PRIVAT` files while retaining cloud and
-    external backup copies. Captured in `hap-daily-backup` 1.3 step 5.
+    external backup copies. Removed by item 57.
 15. **Use built-in OpenSSH for SFTP** — 2026-11-24: replace the Python SFTP
     server workflow with the built-in macOS OpenSSH service. Captured in
     `hap-openssh-sftp-server` 1.3 steps 1–6.
@@ -174,7 +175,7 @@ User requests, newest last, with where each one is captured:
 28. **Exclude protected archive directories** — 2026-12-05: omit the top-level
     `.Trashes`, `.TemporaryItems`, and `.DocumentRevisions-V100` directories
     from the ZIP without changing their permissions. Captured in
-    `hap-daily-backup` 1.3 step 4.
+    `hap-daily-backup` 1.3 step 3.
 29. **Retire the OneCLI/NanoClaw setup** — 2026-12-05: retire this setup and
     leave its retired applications out of the defaults.
     Captured in `hap-default-apps` 1.5 step 1 and `config/Brewfile`.
@@ -191,7 +192,7 @@ User requests, newest last, with where each one is captured:
     `hap-daily-routine` 1.3.1 step 2 and `scripts/disk_cleanup.py`.
 33. **Use the current backup volume names** — 2026-12-06: use the renamed
     mounted disks for the existing `PRIVAT` mirror and ZIP archive folder.
-    Captured in `hap-daily-backup` 1.2 and 1.3 steps 2 and 4, and
+    Captured in `hap-daily-backup` 1.2 and 1.3 step 3, and
     `src/daily_backup.py`. This updates the volume paths in items 2 and 13.
 34. **Remove retired application guidance** — 2026-12-06: remove the retired
     application from macOS and remove its setup and maintenance references
@@ -327,7 +328,7 @@ User requests, newest last, with where each one is captured:
     of the backup volume on the second drive; retain existing ZIPs. Check
     Time Machine status and the latest completed backup without starting it.
     This supersedes the manual start and ZIP behavior in items 2 and 13.
-    Captured in `hap-daily-backup` 1.3 steps 1 and 4, and
+    Captured in `hap-daily-backup` 1.3 steps 1 and 3, and
     `hap-daily-routine` 1.3.1 step 3.
 54. **Single larger email status indicator** — 2026-12-14: show the
     colored status bullet in one column and make it larger. This supersedes
@@ -343,6 +344,11 @@ User requests, newest last, with where each one is captured:
     the daily routine no longer compares subproject `.github` files with HAP.
     Captured in `hap-propagate-standard`, `hap-daily-routine` 1.3.1 step 5
     and 1.3.2 step 2, and `src/venv_sync.py`.
+57. **Remove the PRIVAT backup** — 2026-12-21: the iCloud `PRIVAT` folder
+    was removed, so drop the `PRIVAT` copy and the iCloud-only eviction steps
+    from the daily backup. Supersedes the `PRIVAT` parts of items 2, 14
+    and 33. Captured in `hap-daily-backup` 1.2 and 1.3, and
+    `src/daily_backup.py`.
 
 ## **1.6 Guardrails**
 

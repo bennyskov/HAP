@@ -1,7 +1,7 @@
-"""Check Time Machine, copy backup files, and make safe files cloud-only.
+"""Check Time Machine and copy the backup shared volume to the second disk.
 
 Run from HAP: python3 -B -m src.daily_backup
-Use --status-only to generate a dashboard without copying or evicting.
+Use --status-only to generate a dashboard without copying.
 Default output: www/status_report_backup.html (generated, never commit it).
 """
 
@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import json
 import os
 import re
 import stat
@@ -22,14 +21,11 @@ from pathlib import Path
 from src.status_report import Section, STATUS_ERROR, STATUS_LABEL, STATUS_OK, STATUS_WARN, render_html, worst
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_SOURCE = Path.home() / "Library" / "Mobile Documents" / "com~apple~CloudDocs" / "PRIVAT"
-BACKUP_VOLUME = Path("/Volumes/Storage 5 TB ( shared with time-machine )")
-DEFAULT_DESTINATION = BACKUP_VOLUME / "PRIVAT"
+BACKUP_VOLUME = Path("/Volumes/Storage 5 TB ( volume shared with time machine )")
 DEFAULT_OUTPUT = REPO_ROOT / "www" / "status_report_backup.html"
 ARCHIVE_VOLUME = Path("/Volumes/Virtuel Machines & Photos ( 1 TB - SSD )")
 ARCHIVE_DESTINATION = ARCHIVE_VOLUME / "backup-shared-copy"
 ARCHIVE_EXCLUDED_ROOT_DIRS = {".Trashes", ".TemporaryItems", ".DocumentRevisions-V100"}
-ICLOUD_HELPER = REPO_ROOT / "src" / "icloud_eviction.swift"
 
 
 def _tmutil(*arguments: str) -> str:
@@ -172,79 +168,6 @@ def _copy_file(source: Path, destination: Path, volume: Path) -> int:
             temporary.unlink(missing_ok=True)
 
 
-def copy_changed_files(source: Path, destination: Path, volume: Path, *, apply: bool) -> Section:
-    section = Section("iCloud file backup", STATUS_OK, note="Incremental mirror: changed files replace their previous copy; destination-only files are retained.")
-    section.add("Source", str(source))
-    section.add("Destination", str(destination))
-    try:
-        _reject_symlinks(source)
-        _reject_symlinks(destination)
-        _reject_symlinks(volume)
-        if not source.is_dir():
-            raise FileNotFoundError(f"iCloud source directory is unavailable: {source}")
-        if not os.path.ismount(volume):
-            raise OSError(f"External backup disk is not mounted: {volume}")
-        if destination == volume or not destination.is_relative_to(volume):
-            raise ValueError("Destination must be a folder inside the external backup volume")
-        if destination.is_relative_to(source) or source.is_relative_to(destination):
-            raise ValueError("Source and destination must not overlap")
-        if destination.exists() and not destination.is_dir():
-            raise NotADirectoryError(f"Destination is not a directory: {destination}")
-    except (OSError, ValueError) as exc:
-        section.add("Preflight", str(exc), STATUS_ERROR, "File backup was not run; no local fallback is allowed")
-        return section
-
-    copied = unchanged = pending = skipped = errors = copied_bytes = 0
-
-    def scan_error(exc: OSError) -> None:
-        nonlocal errors
-        errors += 1
-        section.add("Scan error", str(exc), STATUS_ERROR, "Source inventory is incomplete")
-
-    for directory, directories, files in os.walk(source, followlinks=False, onerror=scan_error):
-        parent = Path(directory)
-        links = [name for name in directories if (parent / name).is_symlink()]
-        skipped += len(links)
-        directories[:] = [name for name in directories if name not in links]
-        for name in files:
-            path = parent / name
-            target = destination / path.relative_to(source)
-            try:
-                info = path.stat(follow_symlinks=False)
-                if not stat.S_ISREG(info.st_mode) or name.endswith(".icloud"):
-                    skipped += 1
-                    continue
-                _reject_symlinks(target)
-                if target.exists():
-                    previous = target.stat()
-                    if not stat.S_ISREG(previous.st_mode):
-                        raise ValueError("Destination file conflicts with a non-regular entry")
-                    if (info.st_size, info.st_mtime_ns) == (previous.st_size, previous.st_mtime_ns):
-                        unchanged += 1
-                        continue
-                pending += 1
-                if apply:
-                    copied_bytes += _copy_file(path, target, volume)
-                    copied += 1
-            except (OSError, ValueError) as exc:
-                errors += 1
-                section.add("File copy error", str(exc), STATUS_ERROR, "A file was not backed up; retry after resolving this error")
-    section.add("Changed or new files", str(pending))
-    section.add("Copied files", str(copied))
-    section.add("Unchanged files", str(unchanged))
-    section.add("Copied MiB", f"{copied_bytes / (1024 * 1024):.2f}")
-    section.add("Errors", str(errors), STATUS_ERROR if errors else STATUS_OK, "Backup is incomplete" if errors else "")
-    section.add(
-        "Skipped entries", str(skipped), STATUS_WARN if skipped else STATUS_OK,
-        "Symlinks, special files, or iCloud placeholders were skipped; download cloud-only files in Finder first" if skipped else "",
-    )
-    if not apply:
-        section.add("Copy action", "Not run (status-only)", STATUS_WARN, "Inventory only; no files were copied")
-    else:
-        section.add("Copy action", "Finished" if not errors and not skipped else "Incomplete")
-    return section
-
-
 def archive_backup(source: Path, destination: Path, volume: Path) -> Section:
     section = Section("Backup shared copy", STATUS_OK, note="Incremental file tree; destination-only entries are retained, not historical versions.")
     try:
@@ -329,125 +252,6 @@ def archive_backup(source: Path, destination: Path, volume: Path) -> Section:
     return section
 
 
-def _icloud_operation(mode: str, items: list[dict]) -> list[dict]:
-    result = subprocess.run(
-        ["/usr/bin/swift", str(ICLOUD_HELPER), mode], input=json.dumps(items),
-        capture_output=True, text=True, timeout=3600, check=False,
-    )
-    if result.returncode:
-        raise RuntimeError(f"iCloud helper exited {result.returncode}: {result.stderr.strip() or 'no diagnostic output'}")
-    try:
-        responses = json.loads(result.stdout)
-    except json.JSONDecodeError as exc:
-        raise RuntimeError("iCloud helper returned invalid JSON") from exc
-    if (
-        not isinstance(responses, list) or len(responses) != len(items)
-        or any(
-            not isinstance(row, dict) or row.get("status") not in {"eligible", "cloud_only", "unsafe", "evicted", "error"}
-            or not isinstance(row.get("detail"), str)
-            for row in responses
-        )
-    ):
-        raise RuntimeError("iCloud helper returned an invalid result")
-    return responses
-
-
-def _verified_backup_identity(source: Path, target: Path, volume: Path) -> tuple[int, int, int, int, int]:
-    _reject_symlinks(source)
-    _reject_symlinks(target)
-    if not os.path.ismount(volume):
-        raise OSError("External backup volume is no longer mounted")
-    source_fd = os.open(source, os.O_RDONLY | os.O_NOFOLLOW)
-    with os.fdopen(source_fd, "rb") as original:
-        target_fd = os.open(target, os.O_RDONLY | os.O_NOFOLLOW)
-        with os.fdopen(target_fd, "rb") as backup:
-            before, backup_before = os.fstat(original.fileno()), os.fstat(backup.fileno())
-            if not stat.S_ISREG(before.st_mode) or not stat.S_ISREG(backup_before.st_mode):
-                raise ValueError("Source and backup must be regular files")
-            if before.st_size != backup_before.st_size or (
-                hashlib.file_digest(original, "sha256").digest() != hashlib.file_digest(backup, "sha256").digest()
-            ):
-                raise ValueError("External backup does not match the local file")
-            if (
-                _identity(os.fstat(original.fileno())) != _identity(before)
-                or _identity(source.stat(follow_symlinks=False)) != _identity(before)
-                or _identity(os.fstat(backup.fileno())) != _identity(backup_before)
-                or _identity(target.stat(follow_symlinks=False)) != _identity(backup_before)
-                or not os.path.ismount(volume)
-            ):
-                raise OSError("File, backup, or volume changed during verification")
-            return _identity(before)
-
-
-def make_icloud_only(source: Path, destination: Path, volume: Path) -> Section:
-    section = Section("iCloud-only storage", STATUS_OK)
-    candidates: list[dict] = []
-    skipped = errors = cloud_only = evicted = 0
-
-    def scan_error(exc: OSError) -> None:
-        nonlocal errors
-        errors += 1
-        section.add("Scan error", str(exc), STATUS_ERROR, "iCloud inventory is incomplete")
-
-    try:
-        for path in (source, destination, volume):
-            _reject_symlinks(path)
-        if not source.is_dir() or not destination.is_dir() or not os.path.ismount(volume):
-            raise OSError("iCloud source or mounted external backup is unavailable")
-        if destination == volume or not destination.is_relative_to(volume):
-            raise ValueError("Backup destination must be inside the external volume")
-        for directory, directories, files in os.walk(source, followlinks=False, onerror=scan_error):
-            parent = Path(directory)
-            links = [name for name in directories if (parent / name).is_symlink()]
-            skipped += len(links)
-            directories[:] = [name for name in directories if name not in links]
-            for name in files:
-                path = parent / name
-                try:
-                    if name.endswith(".icloud") or not stat.S_ISREG(path.stat(follow_symlinks=False).st_mode):
-                        skipped += 1
-                    else:
-                        _reject_symlinks(path)
-                        candidates.append({"path": str(path), "identity": None})
-                except (OSError, ValueError) as exc:
-                    errors += 1
-                    section.add("Inventory error", str(exc), STATUS_ERROR, "A file was not checked")
-
-        inspected = _icloud_operation("inspect", candidates) if candidates else []
-        ready: list[dict] = []
-        for candidate, result in zip(candidates, inspected):
-            status = result["status"]
-            if status == "cloud_only":
-                cloud_only += 1
-            elif status == "eligible":
-                path = Path(candidate["path"])
-                try:
-                    identity = _verified_backup_identity(path, destination / path.relative_to(source), volume)
-                    ready.append({"path": str(path), "identity": identity})
-                except (OSError, ValueError) as exc:
-                    errors += 1
-                    section.add("Backup verification error", str(exc), STATUS_ERROR, "Local copy was retained")
-            else:
-                errors += 1
-                section.add("iCloud state error", result["detail"] or f"Unexpected status: {status}", STATUS_ERROR, "Local copy was retained")
-        for result in _icloud_operation("evict", ready) if ready else []:
-            if result["status"] == "evicted":
-                evicted += 1
-            elif result["status"] == "cloud_only":
-                cloud_only += 1
-            else:
-                errors += 1
-                section.add("iCloud eviction error", result["detail"] or f"Unexpected status: {result['status']}", STATUS_ERROR, "Local copy was retained or state is uncertain")
-    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
-        errors += 1
-        section.add("iCloud-only error", str(exc), STATUS_ERROR, "Operation did not complete")
-    section.add("Already cloud-only", str(cloud_only))
-    section.add("Eviction requests accepted", str(evicted))
-    section.add("Skipped entries", str(skipped), STATUS_WARN if skipped else STATUS_OK, "Symlinks, special files, and legacy placeholders are not evicted" if skipped else "")
-    section.add("Errors", str(errors), STATUS_ERROR if errors else STATUS_OK, "Resolve errors before retrying" if errors else "")
-    return section
-
-
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--status-only", action="store_true", help="Only check status and pending copies")
@@ -457,10 +261,7 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("This backup routine requires macOS")
     if os.geteuid() == 0:
         parser.error("Run as your normal user; do not use sudo")
-    sections = [
-        time_machine(),
-        copy_changed_files(DEFAULT_SOURCE, DEFAULT_DESTINATION, BACKUP_VOLUME, apply=not args.status_only),
-    ]
+    sections = [time_machine()]
     dashboard_error = False
     try:
         args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -474,14 +275,7 @@ def main(argv: list[str] | None = None) -> int:
     if not dashboard_error:
         print(f"Backup dashboard written to {args.output}")
     if not args.status_only:
-        archive = archive_backup(BACKUP_VOLUME, ARCHIVE_DESTINATION, ARCHIVE_VOLUME)
-        sections.append(archive)
-        if dashboard_error or any(section.status == STATUS_ERROR for section in sections):
-            skipped = Section("iCloud-only storage", STATUS_ERROR)
-            skipped.add("Action", "Not run", STATUS_ERROR, "A preceding backup, copy, or dashboard failed")
-            sections.append(skipped)
-        else:
-            sections.append(make_icloud_only(DEFAULT_SOURCE, DEFAULT_DESTINATION, BACKUP_VOLUME))
+        sections.append(archive_backup(BACKUP_VOLUME, ARCHIVE_DESTINATION, ARCHIVE_VOLUME))
     for section in sections:
         print(f"[{STATUS_LABEL[section.status]}] {section.title}")
         for row in section.rows:

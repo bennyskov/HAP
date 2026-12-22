@@ -285,9 +285,7 @@ def main() -> int:
                              "  Current state: Running", "  Current state: Idle",
                              "  Latest completed backup: ",
                              "  Sample file verification: ", "  Backup verification: ",
-                             "  Copy action: ", "  Changed or new files: ", "  Copied files: ", "  Unchanged files: ",
                              "  Copied entries: ", "  Unchanged entries: ",
-                             "  Already cloud-only: ", "  Eviction requests accepted: ",
                          ))
     sweep_git(projects)
     standard = check_standard(projects)

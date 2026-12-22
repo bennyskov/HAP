@@ -16,7 +16,7 @@ Repos currently covered: `HAP`, `BUD`, `STRM`. Add new sibling projects to this 
 Each existing skill has a narrow job and should stay that way:
 
 - `hap-maintenance` updates software and checks framework alignment — it does not touch subprojects or git remotes.
-- `hap-daily-backup` checks Time Machine, copies changed files to the external disks, and writes the backup dashboard.
+- `hap-daily-backup` checks Time Machine, writes the backup dashboard, and copies the backup volume to the second disk.
 - `hap-architecture` captures user instructions into skills, keeps the home page, architecture page and requirements register current, and describes how to reestablish HAP and its subprojects.
 - `hap-copilot-standard-check` is read-only verification — it does not fix anything or touch other repos.
 - `hap-propagate-standard` checks and syncs each project's `.venv` (HAP's Python version plus the project's own `requirements.txt`) — it does not copy `.github` files, run software updates or commit/push.
@@ -82,10 +82,8 @@ None of them, individually or combined, cover "is there uncommitted or unpushed 
    1.6.5 step 1 (Homebrew maintenance). Report its status separately and
    proceed even if upgrades fail or are deferred. Then invoke
    [hap-daily-backup](../hap-daily-backup/SKILL.md) before the remaining checks. It first
-   checks Time Machine without starting it, then copies new/touched iCloud
-   `PRIVAT` files to the mounted external destination defined by that skill,
-   and always generates `www/status_report_backup.html` when the backup steps
-   fail or succeed.
+   checks Time Machine without starting it, then always generates
+   `www/status_report_backup.html`.
    It also updates the uncompressed second copy of the backup volume. Allow up
    to 12 hours for the first large copy; report timeouts and resume on a later
    run. Report per-section status; a running backup is not completed.
