@@ -101,7 +101,7 @@ None of them, individually or combined, cover "is there uncommitted or unpushed 
    alone must not block sync.
 
 5. **Standard and venv check** — run `hap-copilot-standard-check` against HAP only; subprojects own their `.github` content and are not compared with HAP. Run the nightly venv upgrade in `hap-propagate-standard` 1.3 step 3 for every repo in **1.1** (sync, upgrade within `requirements.txt`, roll back if `pip check` fails). Also run `python3 -B src/architecture_refs.py` to confirm the architecture page still matches the skill steps (see `hap-architecture` 1.3 step 5).
-6. **Runtime check** — run `hap-maintenance check` (read-only: `hermes status`, venv activation, API connectivity). Do not run the `update` flow in the daily tier.
+6. **Runtime check** — run `hap-maintenance check` (read-only: `hermes status`, venv activation, API connectivity). Do not run the `update` flow in the daily tier, and never run `hermes update` itself: the job runs inside the Hermes gateway, which an update can restart. Instead run `hermes update --check` and report `Hermes update: OK` when Hermes is current, or `WARN` when a release is available or the check fails; install it from **1.3.2** step 1.
 7. **Daily git sync** — if eligible changes or new local commits appeared
    after the opening pass, follow **1.3.3** again for the affected repos.
    Report any blockers and continue with the other repos; never automatically

@@ -276,6 +276,24 @@ def check_standard(projects: list[Path]) -> str:
     return status
 
 
+def check_hermes_update() -> str:
+    """Report whether a Hermes release is waiting; never install it from the nightly run."""
+    try:
+        output = command(["hermes", "update", "--check"], timeout=120).stdout
+    except (OSError, subprocess.SubprocessError) as exc:
+        print(f"Hermes update: WARN - the update check failed ({type(exc).__name__})")
+        return "WARN"
+    available = re.search(r"release available: (.+)", output)
+    if available:
+        print(f"Hermes update: WARN - {available.group(1).strip()} is available; run `hermes update`")
+        return "WARN"
+    if re.search(r"^\s*\u2713 ", output, re.MULTILINE) or "Holding at this build" in output:
+        print("Hermes update: OK - up to date")
+        return "OK"
+    print("Hermes update: WARN - the update check gave no clear answer")
+    return "WARN"
+
+
 def main() -> int:
     if sys.platform != "darwin" or os.geteuid() == 0 or sys.prefix == sys.base_prefix:
         print("ERROR: Run the daily routine as a normal macOS user in the HAP venv.")
@@ -303,6 +321,7 @@ def main() -> int:
     ])
     hermes = status_report.get_hermes_section()
     print(f"Hermes runtime: {status_report.STATUS_LABEL[hermes.status]}")
+    hermes_update = check_hermes_update()
     closing = {
         repo.name.lower(): sync_git(repo, "Closing") if opening[repo.name.lower()] == "OK" else "BLOCKED"
         for repo in projects
@@ -324,6 +343,7 @@ def main() -> int:
         "backup": backup,
         "standard": standard,
         "runtime": endpoint if endpoint != "OK" else status_report.STATUS_LABEL[hermes.status],
+        "hermes_update": hermes_update,
         "dashboard": dashboard,
         "applications": sections.get("macOS Applications", "SKIPPED"),
     }

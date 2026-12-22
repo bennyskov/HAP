@@ -120,6 +120,7 @@ class DailyRoutineTest(unittest.TestCase):
               patch.object(daily_routine, "sweep_git"),
               patch.object(daily_routine, "check_standard", return_value="OK"),
               patch.object(daily_routine, "maintain_homebrew", return_value=("OK", "complete")),
+              patch.object(daily_routine, "check_hermes_update", return_value="OK"),
               patch.object(status_report, "get_hermes_section", return_value=status_report.Section("Hermes", "ok")),
               contextlib.redirect_stdout(io.StringIO())):
             self.assertEqual(daily_routine.main(), 1)
@@ -133,6 +134,12 @@ class DailyRoutineTest(unittest.TestCase):
             if args[0] == "curl":
                 steps.append("Ollama")
                 return subprocess.CompletedProcess(args, 0, "", "")
+            if args[0] == "hermes":
+                self.assertEqual(args, ["hermes", "update", "--check"])
+                steps.append("hermes update check")
+                return subprocess.CompletedProcess(
+                    args, 0, "\u2192 Update channel: stable\n"
+                    "\u2192 Selected release available: stable v1.0.9 (abc123)\n", "")
             if args[0] == "brew":
                 steps.append(f"brew {args[1]}")
                 self.assertEqual(env["HOMEBREW_NO_SUDO"], "1")
@@ -195,15 +202,17 @@ class DailyRoutineTest(unittest.TestCase):
         self.assertEqual(steps, [
             "Opening HAP", "Opening BUD", "Opening STRM", "scripts/disk_cleanup.py",
             "brew info", "brew outdated", "brew upgrade", "brew upgrade", "src.daily_backup",
-            "sweep", "standard", "Ollama", "Closing BUD", "Closing STRM",
+            "sweep", "standard", "Ollama", "hermes update check", "Closing BUD", "Closing STRM",
             "src.mac_software_audit", "src/status_report.py", "src.daily_report_email",
         ])
         self.assertEqual(sent, [{
             "hap": "BLOCKED", "bud": "OK", "strm": "OK", "cleanup": "OK",
             "maintenance": "ERROR", "backup": "ERROR",
-            "standard": "OK", "runtime": "OK", "dashboard": "WARN", "applications": "WARN",
+            "standard": "OK", "runtime": "OK", "hermes_update": "WARN", "dashboard": "WARN", "applications": "WARN",
         }])
         self.assertNotIn("private-path", output.getvalue())
+        self.assertIn("Hermes update: WARN - stable v1.0.9 (abc123) is available; run `hermes update`",
+                      output.getvalue())
         self.assertIn("  Copy error: [Errno 1] Operation not permitted: <path> (Backup shared copy is incomplete)",
                       output.getvalue())
 
@@ -216,3 +225,24 @@ class DailyRoutineTest(unittest.TestCase):
                          "Copy error: Both backup volumes must be mounted")
         self.assertEqual(daily_routine.redact_paths("Copy error: changed during copy: /Volumes/x/y.txt"),
                          "Copy error: changed during copy: <path>")
+
+    def test_should_report_the_hermes_update_check_without_installing(self) -> None:
+        cases = {
+            "\u2192 Update channel: stable\n\u2713 Up to date with the latest release (stable v1.0.8).\n": "OK",
+            "\u2192 Update channel: stable\n\u2713 No newer release: stable v1.0.8.\n": "OK",
+            "\u2192 Holding at this build: stable v1.0.7 predates the gateway runtime.\n": "OK",
+            "\u2192 Selected release available: stable v1.0.9\n  Run `hermes update` to install it.\n": "WARN",
+            "\u2717 Could not resolve the stable source channel: offline\n": "WARN",
+        }
+        for stdout, expected in cases.items():
+            with self.subTest(stdout=stdout):
+                result = subprocess.CompletedProcess(["hermes"], 0, stdout, "")
+                with (patch.object(daily_routine, "command", return_value=result) as run,
+                      contextlib.redirect_stdout(io.StringIO())):
+                    self.assertEqual(daily_routine.check_hermes_update(), expected)
+                run.assert_called_once_with(["hermes", "update", "--check"], timeout=120)
+        failure = subprocess.CalledProcessError(1, ["hermes"])
+        with (patch.object(daily_routine, "command", side_effect=failure),
+              contextlib.redirect_stdout(io.StringIO()) as output):
+            self.assertEqual(daily_routine.check_hermes_update(), "WARN")
+        self.assertIn("Hermes update: WARN - the update check failed (CalledProcessError)", output.getvalue())

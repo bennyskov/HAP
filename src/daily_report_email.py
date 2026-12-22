@@ -26,6 +26,7 @@ CHECKS = {
     "backup": ("1.3.1 step 3", "Backup"),
     "standard": ("1.3.1 step 5", "Standard and venv check"),
     "runtime": ("1.3.1 step 6", "Runtime"),
+    "hermes_update": ("1.3.1 step 6", "Hermes update"),
     "dashboard": ("1.3.1 step 8", "Workspace dashboard"),
     "applications": ("1.3.1 step 8", "Application cask audit"),
 }
@@ -73,6 +74,11 @@ DETAILS = {
         "WARN": "Hermes reported a runtime warning.",
         "ERROR": "Hermes or the local Ollama API check failed, so runtime availability was not confirmed. "
                  "Check the local cron summary and service status to identify which check failed.",
+    },
+    "hermes_update": {
+        "OK": "Hermes is on the latest release.",
+        "WARN": "A new Hermes release is available, or the check could not tell. "
+                "Run `hermes update --check`, then `hermes update` when no job is running.",
     },
     "dashboard": {
         "OK": "The workspace dashboard was updated without findings.",

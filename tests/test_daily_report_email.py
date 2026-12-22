@@ -31,7 +31,8 @@ class DailyReportEmailTest(unittest.TestCase):
 
     def test_should_show_one_colored_bullet_per_row(self):
         message = daily_report_email.build_message(
-            {**SUMMARY, "hap": "BLOCKED", "backup": "ERROR", "standard": "WARN", "applications": "SKIPPED"},
+            {**SUMMARY, "hap": "BLOCKED", "backup": "ERROR", "standard": "WARN", "hermes_update": "WARN",
+             "applications": "SKIPPED"},
             IDENTITY,
             datetime(2026, 12, 5, tzinfo=timezone.utc),
         )
@@ -40,13 +41,14 @@ class DailyReportEmailTest(unittest.TestCase):
         self.assertEqual(headers, ["Step IDs", "Function name", "Status", "Status explanation"])
 
         rows = re.findall(r"<tr><td\b.*?</tr>", html)
-        self.assertEqual(len(rows), 10)
+        self.assertEqual(len(rows), 11)
         expected = {
             "HAP Git sync": ("1.3.1 steps 1 and 7", "#c62828", "BLOCKED"),
             "Disk cleanup": ("1.3.1 step 2", "#15803d", "OK"),
             "Homebrew maintenance": ("hap-maintenance 1.6.5 step 1", "#15803d", "OK"),
             "Backup": ("1.3.1 step 3", "#c62828", "ERROR"),
             "Standard and venv check": ("1.3.1 step 5", "#b8860b", "WARN"),
+            "Hermes update": ("1.3.1 step 6", "#b8860b", "WARN"),
             "Application cask audit": ("1.3.1 step 8", "#b8860b", "SKIPPED"),
         }
         colors = set()
