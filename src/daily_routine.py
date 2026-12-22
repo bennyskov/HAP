@@ -152,6 +152,7 @@ def sweep_git(projects: list[Path]) -> None:
 
 def run_step(label: str, args: list[str], *, data: str | None = None, timeout: int = 90,
              reports: bool = False, summary_prefixes: tuple[str, ...] = (),
+             redacted_prefixes: tuple[str, ...] = (),
              env: dict[str, str] | None = None) -> tuple[str, dict[str, str]]:
     failure = ""
     try:
@@ -181,7 +182,14 @@ def run_step(label: str, args: list[str], *, data: str | None = None, timeout: i
     for line in output.splitlines():
         if line.startswith(summary_prefixes):
             print(f"  {line.strip()}")
+        elif line.startswith(redacted_prefixes):
+            print(f"  {redact_paths(line.strip())}")
     return status, sections
+
+
+def redact_paths(text: str) -> str:
+    """Keep an error's reason but replace quoted strings and absolute paths with <path>."""
+    return re.sub(r"'[^']*'|\"[^\"]*\"|(?<![\w<])/\S+", "<path>", text)
 
 
 def maintain_homebrew() -> tuple[str, str]:
@@ -286,7 +294,7 @@ def main() -> int:
                              "  Latest completed backup: ",
                              "  Sample file verification: ", "  Backup verification: ",
                              "  Copied entries: ", "  Unchanged entries: ",
-                         ))
+                         ), redacted_prefixes=("  Copy error: ",))
     sweep_git(projects)
     standard = check_standard(projects)
     endpoint, _ = run_step("Local Ollama API", [

@@ -159,7 +159,9 @@ class DailyRoutineTest(unittest.TestCase):
             if step == "src.daily_backup":
                 self.assertNotIn("--status-only", args)
                 raise subprocess.CalledProcessError(
-                    1, args, output="[ERROR] iCloud file backup\n  File copy error: private-path\n"
+                    1, args, output="[ERROR] Backup shared copy\n  File copy error: private-path\n"
+                    "  Copy error: [Errno 1] Operation not permitted: '/Volumes/x/private-path' "
+                    "(Backup shared copy is incomplete)\n"
                 )
             if step == "scripts/disk_cleanup.py":
                 self.assertIn("--apply", args)
@@ -202,3 +204,15 @@ class DailyRoutineTest(unittest.TestCase):
             "standard": "OK", "runtime": "OK", "dashboard": "WARN", "applications": "WARN",
         }])
         self.assertNotIn("private-path", output.getvalue())
+        self.assertIn("  Copy error: [Errno 1] Operation not permitted: <path> (Backup shared copy is incomplete)",
+                      output.getvalue())
+
+    def test_should_redact_paths_but_keep_the_reason(self) -> None:
+        self.assertEqual(
+            daily_routine.redact_paths(
+                'Copy error: [Errno 13] Permission denied: "/Volumes/a b/c" (incomplete)'),
+            "Copy error: [Errno 13] Permission denied: <path> (incomplete)")
+        self.assertEqual(daily_routine.redact_paths("Copy error: Both backup volumes must be mounted"),
+                         "Copy error: Both backup volumes must be mounted")
+        self.assertEqual(daily_routine.redact_paths("Copy error: changed during copy: /Volumes/x/y.txt"),
+                         "Copy error: changed during copy: <path>")
