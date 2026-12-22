@@ -251,7 +251,7 @@ Return a short routine report:
 
 ## **1.7 Hermes schedule**
 
-1. **Schedule the daily tier at 05:00** — use Hermes cron on the HAP
+1. **Schedule the daily tier at 05:30** — use Hermes cron on the HAP
    Mac. The job `HAP daily routine` runs **1.3.1** only, from the HAP
    repository, by executing [daily_routine.py](../../../src/daily_routine.py)
    directly with `--no-agent`. Do not prompt a model to simulate the steps.
@@ -271,7 +271,7 @@ Return a short routine report:
    ```bash
    hermes cron edit <job-id> --script hap-daily-cron.sh --no-agent \
      --prompt '' --unpin --provider '' --clear-skills
-   hermes cron create '0 5 * * *' --script hap-daily-cron.sh --no-agent \
+   hermes cron create '30 5 * * *' --script hap-daily-cron.sh --no-agent \
      --name 'HAP daily routine' --workdir "$HOME/Projects (on Mini)/HAP" \
      --timezone Europe/Copenhagen --catch-up off --deliver local
    ```
@@ -283,7 +283,8 @@ Return a short routine report:
    and backup has a 45-minute budget to
    leave time for the final checks and email within Hermes' default
    one-hour script timeout. Check that the Mac and gateway are available
-   at 05:00 and that catch-up is off.
+   at 05:30 and that catch-up is off. 05:30 leaves Time Machine time to
+   finish before the backup step reads the shared drive.
 
 2. **Review Git before unattended sync** — the scheduled run checks every
    repo in **1.1**, but does not stage or publish unreviewed work. In the
