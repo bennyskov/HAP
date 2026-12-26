@@ -7,7 +7,7 @@ description: Use this skill to make sure each project's .venv (HAP, BUD, STRM, f
 
 ## **1.1 Purpose**
 
-HAP, BUD, STRM, and future projects are **separate git repositories** living as siblings under `~/Projects (on Mini)/`, each with its own `.venv`.
+HAP, BUD, STRM, and future projects are **separate git repositories** living as siblings under `~/Projects/`, each with its own `.venv`.
 
 This skill does one thing: make sure every project's `.venv` is synced. It does **not** copy `.github` files, instructions, agents, docs, or skills between repos; each project owns its own `.github` content.
 

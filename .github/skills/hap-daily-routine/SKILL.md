@@ -272,7 +272,7 @@ Return a short routine report:
    hermes cron edit <job-id> --script hap-daily-cron.sh --no-agent \
      --prompt '' --unpin --provider '' --clear-skills
    hermes cron create '30 5 * * *' --script hap-daily-cron.sh --no-agent \
-     --name 'HAP daily routine' --workdir "$HOME/Projects (on Mini)/HAP" \
+     --name 'HAP daily routine' --workdir "$HOME/Projects/HAP" \
      --timezone Europe/Copenhagen --catch-up off --deliver local
    ```
 
