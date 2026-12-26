@@ -1,4 +1,5 @@
 import contextlib
+import errno
 import io
 import os
 import tempfile
@@ -89,6 +90,24 @@ class DiskCleanupTests(unittest.TestCase):
             result = cleanup(other_home, apply=True, now=self.now)
         self.assertEqual((result.errors, keep.exists()), (1, True))
         self.assertIn("ERROR:", errors.getvalue())
+
+    def test_should_skip_only_macos_protected_directories_without_error(self) -> None:
+        for code, expected in ((errno.EPERM, (1, 0)), (errno.EACCES, (0, 1))):
+            with self.subTest(code=code):
+                private = self.cache_file("guarded-cache/keep", 40)
+                stale = self.cache_file("app/stale", 40)
+                original_open = os.open
+
+                def guarded_open(path: str, flags: int, *args: int, **kwargs: int) -> int:
+                    if path == "guarded-cache":
+                        raise OSError(code, os.strerror(code), path)
+                    return original_open(path, flags, *args, **kwargs)
+
+                with patch("scripts.disk_cleanup.os.open", side_effect=guarded_open), \
+                        contextlib.redirect_stderr(io.StringIO()):
+                    result = cleanup(self.home, apply=True, now=self.now)
+                self.assertEqual((result.protected_directories, result.errors), expected)
+                self.assertEqual((private.exists(), stale.exists()), (True, False))
 
     def test_should_report_deletion_failure(self) -> None:
         keep = self.cache_file("app/keep", 40)

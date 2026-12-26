@@ -7,6 +7,7 @@ administrator privileges, directory removal, or system-wide cleanup.
 from __future__ import annotations
 
 import argparse
+import errno
 import os
 import stat
 import sys
@@ -28,6 +29,7 @@ class CleanupResult:
     deleted_files: int = 0
     allocated_bytes: int = 0
     skipped_files: int = 0
+    protected_directories: int = 0
     errors: int = 0
 
 
@@ -73,7 +75,15 @@ def cleanup(
                         result.skipped_files += 1
                         continue
                     if stat.S_ISDIR(info.st_mode):
-                        child_fd = os.open(entry.name, DIRECTORY_FLAGS, dir_fd=fd)
+                        try:
+                            child_fd = os.open(entry.name, DIRECTORY_FLAGS, dir_fd=fd)
+                        except OSError as exc:
+                            # macOS privacy protection denies with EPERM; ordinary
+                            # permission problems (EACCES) remain errors.
+                            if exc.errno != errno.EPERM:
+                                raise
+                            result.protected_directories += 1
+                            continue
                         try:
                             opened = os.fstat(child_fd)
                             if (opened.st_dev, opened.st_ino) != (info.st_dev, info.st_ino):
@@ -144,7 +154,8 @@ def main(argv: list[str] | None = None) -> int:
     print(
         f"{mode}: eligible={result.eligible_files}, deleted={result.deleted_files}, "
         f"allocated MiB={result.allocated_bytes / (1024 * 1024):.2f}, "
-        f"skipped={result.skipped_files}, errors={result.errors}"
+        f"skipped={result.skipped_files}, protected dirs={result.protected_directories}, "
+        f"errors={result.errors}"
     )
     print("Allocated size is not a guarantee of disk space freed; directories are retained.")
     return 1 if result.errors else 0

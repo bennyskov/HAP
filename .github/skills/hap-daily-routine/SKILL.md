@@ -54,6 +54,9 @@ None of them, individually or combined, cover "is there uncommitted or unpushed 
    The script retains directories, skips symlinks, hardlinks, other owners,
    mounted filesystems and protected directory names, and never cleans system
    caches, Trash, Downloads, projects, credentials, or models.
+   Cache directories that macOS privacy protection refuses to open (`EPERM`)
+   are skipped and counted as `protected dirs`, not errors. Do not grant Full
+   Disk Access just to clean them. Other failures still fail the step.
    No sudo. Omitting `--apply` provides a read-only preview.
    For an explicitly requested one-time reset only, add `--include-recent`
    to the preview and then to `--apply` to include files of any age without

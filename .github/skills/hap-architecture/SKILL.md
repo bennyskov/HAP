@@ -354,6 +354,9 @@ User requests, newest last, with where each one is captured:
     `This is the new permanent path for photos (backup)`; the user copies them
     periodically. It also skips `.Spotlight-V100` and `.fseventsd`. Captured
     in `hap-daily-backup` 1.3 step 3 and `src/daily_backup.py`.
+59. **Skip macOS-protected cache folders** — 2026-12-26: disk cleanup counts
+    folders macOS refuses to open as protected, not as errors. Captured in
+    `hap-daily-routine` 1.3.1 step 2 and `scripts/disk_cleanup.py`.
 
 ## **1.6 Guardrails**
 
