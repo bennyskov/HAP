@@ -25,7 +25,12 @@ BACKUP_VOLUME = Path("/Volumes/Storage 5 TB ( volume shared with time machine )"
 DEFAULT_OUTPUT = REPO_ROOT / "www" / "status_report_backup.html"
 ARCHIVE_VOLUME = Path("/Volumes/Virtuel Machines & Photos ( 1 TB - SSD )")
 ARCHIVE_DESTINATION = ARCHIVE_VOLUME / "backup-shared-copy"
-ARCHIVE_EXCLUDED_ROOT_DIRS = {".Trashes", ".TemporaryItems", ".DocumentRevisions-V100"}
+ARCHIVE_EXCLUDED_ROOT_DIRS = {
+    ".Trashes", ".TemporaryItems", ".DocumentRevisions-V100", ".Spotlight-V100", ".fseventsd",
+    # Photos libraries are backed up manually; never read or write them here.
+    "This is the new permanent path for photos",
+    "This is the new permanent path for photos (backup)",
+}
 
 
 def _tmutil(*arguments: str) -> str:

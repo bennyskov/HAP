@@ -349,6 +349,11 @@ User requests, newest last, with where each one is captured:
     from the daily backup. Supersedes the `PRIVAT` parts of items 2, 14
     and 33. Captured in `hap-daily-backup` 1.2 and 1.3, and
     `src/daily_backup.py`.
+58. **Back up photos manually** — 2026-12-26: the daily backup skips and never
+    touches `This is the new permanent path for photos` and
+    `This is the new permanent path for photos (backup)`; the user copies them
+    periodically. It also skips `.Spotlight-V100` and `.fseventsd`. Captured
+    in `hap-daily-backup` 1.3 step 3 and `src/daily_backup.py`.
 
 ## **1.6 Guardrails**
 

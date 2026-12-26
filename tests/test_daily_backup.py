@@ -22,7 +22,12 @@ class ArchiveTests(unittest.TestCase):
             source.mkdir()
             volume.mkdir()
             (source / ".skip").write_text("excluded")
-            for name in (".Trashes", ".TemporaryItems", ".DocumentRevisions-V100"):
+            excluded_names = (
+                ".Trashes", ".TemporaryItems", ".DocumentRevisions-V100", ".Spotlight-V100", ".fseventsd",
+                "This is the new permanent path for photos",
+                "This is the new permanent path for photos (backup)",
+            )
+            for name in excluded_names:
                 excluded = source / name
                 excluded.mkdir()
                 os.mkfifo(excluded / "must-not-be-visited")
@@ -48,7 +53,8 @@ class ArchiveTests(unittest.TestCase):
             self.assertTrue((destination / ".hidden" / ".Trashes").is_dir())
             self.assertTrue((destination / "empty").is_dir())
             self.assertFalse((destination / ".skip").exists())
-            self.assertFalse((destination / ".Trashes").exists())
+            for name in excluded_names:
+                self.assertFalse((destination / name).exists())
             self.assertEqual((destination / "keep").read_text(), "retained")
             self.assertEqual(previous_zip.read_bytes(), b"retain")
 

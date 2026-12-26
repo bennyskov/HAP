@@ -60,7 +60,10 @@ python3 -B -m src.daily_backup
    time are not detected. Do not delete destination-only entries or existing ZIP
    archives. This is a current copy, not five historical snapshots.
    Exclude top-level dot files and the top-level macOS-managed directories `.Trashes`,
-   `.TemporaryItems`, and `.DocumentRevisions-V100`. Keep other dot directories
+   `.TemporaryItems`, `.DocumentRevisions-V100`, `.Spotlight-V100`, and `.fseventsd`.
+   Also exclude the top-level `This is the new permanent path for photos` and
+   `This is the new permanent path for photos (backup)` directories: never read,
+   write, or remove them. The user backs up photos manually. Keep other dot directories
    and nested dot entries, even when a nested name matches an exclusion.
    Do not change permissions on the excluded directories. Fail explicitly on
    special files, inaccessible files, or a file changing during copying rather
